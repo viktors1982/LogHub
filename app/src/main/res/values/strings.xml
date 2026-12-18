@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LogHub</string>
+    <string name="app_subtitle">Log Suite Updater &amp; Launcher</string>
+
+    <!-- Navigation -->
+    <string name="nav_hub">Suite</string>
+    <string name="nav_activity">Activity</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- App descriptions -->
+    <string name="desc_voltlog">Offline Battery Telemetry &amp; Charger Lab</string>
+    <string name="desc_wicelllog">Wi-Fi, Cellular RF &amp; LAN Analyzer</string>
+    <string name="desc_vektorlog">Offline Tactical GPS &amp; GNSS Logger</string>
+    <string name="desc_loghub">Suite Updater &amp; Launcher</string>
+
+    <!-- Summary & Banners -->
+    <string name="summary_all_up_to_date">All installed suite apps are up to date</string>
+    <plurals name="summary_updates_available">
+        <item quantity="one">%1$d update ready to install</item>
+        <item quantity="other">%1$d updates ready to install</item>
+    </plurals>
+    <string name="summary_checking">Checking GitHub Releases…</string>
+    <string name="summary_last_checked">Last checked: %1$s</string>
+    <string name="summary_never_checked">Not checked yet</string>
+    <string name="btn_check_now">Check now</string>
+    <string name="btn_update_all">Update all (%1$d)</string>
+    <string name="btn_updating_all">Updating…</string>
+
+    <!-- Permissions -->
+    <string name="perm_install_title">Enable app installations</string>
+    <string name="perm_install_body">Allow LogHub to install and update VoltLog, WiCellLog, and VektorLog APKs directly from GitHub Releases.</string>
+    <string name="perm_install_action">Grant permission</string>
+    <string name="perm_notif_title">Enable update notifications</string>
+    <string name="perm_notif_body">Get notified when background checks find new releases or finish silent updates.</string>
+    <string name="perm_notif_action">Allow</string>
+    <string name="msg_enable_unknown_sources_first">Please allow \"Install unknown apps\" for LogHub first.</string>
+
+    <!-- Status Badges -->
+    <string name="status_not_installed">Not installed</string>
+    <string name="status_up_to_date">Up to date</string>
+    <string name="status_update_available">Update ready</string>
+    <string name="status_rebuild_available">Newer build</string>
+    <string name="status_channel_switch">Channel switch</string>
+    <string name="status_unknown">Unchecked</string>
+
+    <!-- App Card labels -->
+    <string name="label_installed">Installed</string>
+    <string name="label_latest">Latest</string>
+    <string name="label_none">—</string>
+    <string name="label_release">Release</string>
+    <string name="label_debug">Debug</string>
+    <string name="badge_silent_ready">Silent auto-update active</string>
+    <string name="badge_confirm_needed">1-tap confirm (install via LogHub for silent)</string>
+    <string name="badge_both_variants">Both Release &amp; Debug installed</string>
+    <string name="channel_switch_hint">Remote APK uses %1$s while %2$s is installed. Installing creates the new channel package; back up your data first if switching.</string>
+
+    <!-- Buttons -->
+    <string name="btn_open">Open</string>
+    <string name="btn_install">Install</string>
+    <string name="btn_update">Update</string>
+    <string name="btn_reinstall">Reinstall</string>
+    <string name="btn_details">Release details</string>
+    <string name="btn_open_github">GitHub Releases</string>
+    <string name="btn_uninstall_old">Uninstall old</string>
+    <string name="btn_install_downloaded">Install downloaded APK</string>
+    <string name="btn_dismiss">Dismiss</string>
+    <string name="btn_clear">Clear</string>
+    <string name="btn_copy">Copy</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_confirm_install">Confirm install</string>
+
+    <!-- Install progress & results -->
+    <string name="progress_downloading">Downloading %1$d%% (%2$s / %3$s)</string>
+    <string name="progress_downloading_indeterminate">Downloading (%1$s)…</string>
+    <string name="progress_verifying">Verifying SHA-256 checksum…</string>
+    <string name="progress_installing">Installing package…</string>
+    <string name="progress_waiting_confirm">Waiting for system confirmation…</string>
+    <string name="status_install_success">%1$s updated successfully</string>
+    <string name="sig_mismatch_title">Signing key mismatch</string>
+    <string name="sig_mismatch_body">Installed cert (%1$s) differs from downloaded APK (%2$s). Android cannot overwrite a different signature. Export/back up data inside the app first, then uninstall the old build and tap Install.</string>
+
+    <!-- Errors -->
+    <string name="err_fetch_failed">Failed to fetch release info</string>
+    <string name="err_download_failed">APK download failed</string>
+    <string name="err_cannot_open_app">Could not launch %1$s</string>
+    <string name="install_err_aborted">Installation cancelled</string>
+    <string name="install_err_blocked">Installation blocked by system</string>
+    <string name="install_err_conflict">Package signature or version conflict</string>
+    <string name="install_err_incompatible">APK incompatible with this device</string>
+    <string name="install_err_invalid">Invalid or corrupted APK</string>
+    <string name="install_err_storage">Insufficient storage space</string>
+    <string name="install_err_generic">Installation failed</string>
+
+    <!-- Details -->
+    <string name="detail_package">Package: %1$s</string>
+    <string name="detail_commit">Commit: %1$s</string>
+    <string name="detail_sha256">SHA-256: %1$s</string>
+    <string name="detail_source">Metadata: %1$s</string>
+    <string name="detail_installer">Installer: %1$s</string>
+    <string name="detail_cert">Cert: %1$s</string>
+    <string name="detail_no_notes">No release notes provided.</string>
+
+    <!-- Activity & Diagnostics -->
+    <string name="section_self_update">LogHub Self-Update</string>
+    <string name="section_diagnostics">Suite Diagnostics &amp; Signatures</string>
+    <string name="section_activity_log">Recent Activity</string>
+    <string name="empty_activity_log">No update activity recorded yet.</string>
+    <string name="msg_diagnostics_copied">Diagnostics copied to clipboard</string>
+
+    <!-- Log messages -->
+    <string name="log_installed">%1$s installed (build %2$d)</string>
+    <string name="log_silent_updated">%1$s silently auto-updated (build %2$d)</string>
+    <string name="log_sig_mismatch">%1$s blocked: signing certificate mismatch</string>
+    <string name="log_sig_mismatch_bg">%1$s skipped in background: signing key changed</string>
+
+    <!-- Settings -->
+    <string name="settings_section_automation">Auto-Update Automation</string>
+    <string name="settings_interval_title">Background check interval</string>
+    <string name="interval_off">Off</string>
+    <string name="interval_6h">6 h</string>
+    <string name="interval_12h">12 h</string>
+    <string name="interval_24h">24 h</string>
+    <string name="settings_silent_title">Silent background auto-update</string>
+    <string name="settings_silent_desc">On Android 12+, automatically updates apps that were originally installed via LogHub without prompting.</string>
+    <string name="settings_wifi_title">Wi-Fi only</string>
+    <string name="settings_wifi_desc">Run scheduled checks and silent APK downloads only on unmetered Wi-Fi networks.</string>
+    <string name="settings_rebuilds_title">Detect same-version CI rebuilds</string>
+    <string name="settings_rebuilds_desc">Flag a new build even when versionName/versionCode is unchanged if SHA-256 or commit differs.</string>
+    <string name="settings_channel_title">Preferred build channel</string>
+    <string name="channel_auto">Auto</string>
+    <string name="channel_release">Release</string>
+    <string name="channel_debug">Debug</string>
+    <string name="settings_section_github">GitHub Source</string>
+    <string name="settings_token_title">Optional GitHub Token (PAT)</string>
+    <string name="settings_token_desc">Not needed when repos publish update.json. Only used for GitHub API fallback if rate-limited.</string>
+    <string name="settings_token_hint">ghp_… (leave blank for public)</string>
+    <string name="msg_token_saved">GitHub token saved</string>
+    <string name="settings_section_appearance">Appearance &amp; Language</string>
+    <string name="settings_theme_title">Theme</string>
+    <string name="theme_oled">OLED Black</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_system">System</string>
+    <string name="settings_language_title">Language</string>
+    <string name="lang_system">System</string>
+    <string name="lang_en">English</string>
+    <string name="lang_lv">Latviešu</string>
+    <string name="settings_section_about">About LogHub</string>
+    <string name="about_body" formatted="false">LogHub keeps VoltLog, WiCellLog, and VektorLog updated from GitHub Releases while letting VoltLog remain 100% offline with zero INTERNET permission.</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_updates_name">Suite Updates</string>
+    <string name="notif_channel_updates_desc">Notifications when new versions of VoltLog, WiCellLog, VektorLog, or LogHub are available.</string>
+    <string name="notif_channel_silent_name">Silent Auto-Updates</string>
+    <string name="notif_channel_silent_desc">Quiet confirmations after LogHub finishes a background update.</string>
+    <plurals name="notif_updates_title">
+        <item quantity="one">%1$d Log Suite update available</item>
+        <item quantity="other">%1$d Log Suite updates available</item>
+    </plurals>
+    <string name="notif_confirm_title">Confirm %1$s update</string>
+    <string name="notif_confirm_body">Tap to complete the pending Android package installation.</string>
+    <string name="notif_silent_done_title">%1$s auto-updated</string>
+    <string name="notif_silent_done_body">Installed silently in the background by LogHub.</string>
+</resources>

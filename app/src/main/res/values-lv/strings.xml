@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LogHub</string>
+    <string name="app_subtitle">Log Suite atjauninātājs un centrs</string>
+
+    <!-- Navigation -->
+    <string name="nav_hub">Centrs</string>
+    <string name="nav_activity">Žurnāls</string>
+    <string name="nav_settings">Iestatījumi</string>
+
+    <!-- App descriptions -->
+    <string name="desc_voltlog">Bezsaistes baterijas telemetrija un lādētāju laboratorija</string>
+    <string name="desc_wicelllog">Wi-Fi, mobilā tīkla RF un LAN analizators</string>
+    <string name="desc_vektorlog">Bezsaistes taktiskais GPS un GNSS reģistrators</string>
+    <string name="desc_loghub">Lietotņu atjauninātājs un palaišanas centrs</string>
+
+    <!-- Summary & Banners -->
+    <string name="summary_all_up_to_date">Visas uzinstalētās lietotnes ir aktuālas</string>
+    <plurals name="summary_updates_available">
+        <item quantity="zero">Pieejami %1$d atjauninājumu</item>
+        <item quantity="one">Pieejams %1$d atjauninājums</item>
+        <item quantity="other">Pieejami %1$d atjauninājumi</item>
+    </plurals>
+    <string name="summary_checking">Pārbauda GitHub Releases…</string>
+    <string name="summary_last_checked">Pēdējā pārbaude: %1$s</string>
+    <string name="summary_never_checked">Vēl nav pārbaudīts</string>
+    <string name="btn_check_now">Pārbaudīt</string>
+    <string name="btn_update_all">Atjaunināt visas (%1$d)</string>
+    <string name="btn_updating_all">Atjaunina…</string>
+
+    <!-- Permissions -->
+    <string name="perm_install_title">Atļauj lietotņu instalēšanu</string>
+    <string name="perm_install_body">Piešķir LogHub atļauju instalēt un atjaunināt VoltLog, WiCellLog un VektorLog APK failus tieši no GitHub Releases.</string>
+    <string name="perm_install_action">Piešķirt atļauju</string>
+    <string name="perm_notif_title">Ieslēdz atjauninājumu paziņojumus</string>
+    <string name="perm_notif_body">Saņem paziņojumu, kad fona pārbaude atrod jaunas versijas vai pabeidz kluso atjaunināšanu.</string>
+    <string name="perm_notif_action">Atļaut</string>
+    <string name="msg_enable_unknown_sources_first">Vispirms atļauj \"Instalēt nezināmas lietotnes\" priekš LogHub.</string>
+
+    <!-- Status Badges -->
+    <string name="status_not_installed">Nav instalēta</string>
+    <string name="status_up_to_date">Aktuāla</string>
+    <string name="status_update_available">Ir atjauninājums</string>
+    <string name="status_rebuild_available">Jaunāks būvējums</string>
+    <string name="status_channel_switch">Kanāla maiņa</string>
+    <string name="status_unknown">Nav pārbaudīta</string>
+
+    <!-- App Card labels -->
+    <string name="label_installed">Instalēta</string>
+    <string name="label_latest">Jaunākā</string>
+    <string name="label_none">—</string>
+    <string name="label_release">Release</string>
+    <string name="label_debug">Debug</string>
+    <string name="badge_silent_ready">Klusais auto-update aktīvs</string>
+    <string name="badge_confirm_needed">1 klikšķa apstiprinājums (instalē caur LogHub klusajam)</string>
+    <string name="badge_both_variants">Instalētas abas: Release un Debug</string>
+    <string name="channel_switch_hint">Jaunākais APK izmanto %1$s, bet ierīcē ir %2$s. Instalēšana izveidos jaunā kanāla lietotni; pirms pārejas saglabā datus.</string>
+
+    <!-- Buttons -->
+    <string name="btn_open">Atvērt</string>
+    <string name="btn_install">Instalēt</string>
+    <string name="btn_update">Atjaunināt</string>
+    <string name="btn_reinstall">Pārinstalēt</string>
+    <string name="btn_details">Laidiena detaļas</string>
+    <string name="btn_open_github">GitHub Releases</string>
+    <string name="btn_uninstall_old">Atinstalēt veco</string>
+    <string name="btn_install_downloaded">Instalēt lejupielādēto APK</string>
+    <string name="btn_dismiss">Aizvērt</string>
+    <string name="btn_clear">Notīrīt</string>
+    <string name="btn_copy">Kopēt</string>
+    <string name="btn_save">Saglabāt</string>
+    <string name="btn_confirm_install">Apstiprināt instalāciju</string>
+
+    <!-- Install progress & results -->
+    <string name="progress_downloading">Lejupielādē %1$d%% (%2$s / %3$s)</string>
+    <string name="progress_downloading_indeterminate">Lejupielādē (%1$s)…</string>
+    <string name="progress_verifying">Pārbauda SHA-256 kontrolsummu…</string>
+    <string name="progress_installing">Instalē pakotni…</string>
+    <string name="progress_waiting_confirm">Gaida sistēmas apstiprinājumu…</string>
+    <string name="status_install_success">%1$s veiksmīgi atjaunināta</string>
+    <string name="sig_mismatch_title">Paraksta atslēgas nesakritība</string>
+    <string name="sig_mismatch_body">Instalētās lietotnes sertifikāts (%1$s) atšķiras no jaunā APK (%2$s). Android neļauj pārrakstīt citu parakstu. Vispirms eksportē datus pašā lietotnē, tad atinstalē veco versiju un spied Instalēt.</string>
+
+    <!-- Errors -->
+    <string name="err_fetch_failed">Neizdevās nolasīt laidiena informāciju</string>
+    <string name="err_download_failed">Neizdevās lejupielādēt APK</string>
+    <string name="err_cannot_open_app">Nevarēja palaist %1$s</string>
+    <string name="install_err_aborted">Instalēšana atcelta</string>
+    <string name="install_err_blocked">Sistēma bloķēja instalēšanu</string>
+    <string name="install_err_conflict">Pakotnes paraksta vai versijas konflikts</string>
+    <string name="install_err_incompatible">APK nav saderīgs ar šo ierīci</string>
+    <string name="install_err_invalid">Nederīgs vai bojāts APK fails</string>
+    <string name="install_err_storage">Nepietiek brīvas atmiņas</string>
+    <string name="install_err_generic">Instalēšana neizdevās</string>
+
+    <!-- Details -->
+    <string name="detail_package">Pakotne: %1$s</string>
+    <string name="detail_commit">Commit: %1$s</string>
+    <string name="detail_sha256">SHA-256: %1$s</string>
+    <string name="detail_source">Avots: %1$s</string>
+    <string name="detail_installer">Instalētājs: %1$s</string>
+    <string name="detail_cert">Sertifikāts: %1$s</string>
+    <string name="detail_no_notes">Nav pievienotas laidiena piezīmes.</string>
+
+    <!-- Activity & Diagnostics -->
+    <string name="section_self_update">LogHub paš-atjaunināšana</string>
+    <string name="section_diagnostics">Diagnostika un paraksti</string>
+    <string name="section_activity_log">Pēdējās darbības</string>
+    <string name="empty_activity_log">Atjauninājumu darbību vēsture vēl ir tukša.</string>
+    <string name="msg_diagnostics_copied">Diagnostika nokopēta starpliktuvē</string>
+
+    <!-- Log messages -->
+    <string name="log_installed">%1$s instalēta (būvējums %2$d)</string>
+    <string name="log_silent_updated">%1$s klusi atjaunināta fonā (būvējums %2$d)</string>
+    <string name="log_sig_mismatch">%1$s bloķēta: paraksta sertifikāts nesakrīt</string>
+    <string name="log_sig_mismatch_bg">%1$s izlaista fonā: mainījusies paraksta atslēga</string>
+
+    <!-- Settings -->
+    <string name="settings_section_automation">Automātiskie atjauninājumi</string>
+    <string name="settings_interval_title">Fona pārbaudes intervāls</string>
+    <string name="interval_off">Izslēgts</string>
+    <string name="interval_6h">6 st.</string>
+    <string name="interval_12h">12 st.</string>
+    <string name="interval_24h">24 st.</string>
+    <string name="settings_silent_title">Klusā fona atjaunināšana</string>
+    <string name="settings_silent_desc">Uz Android 12+ automātiski atjaunina lietotnes, kas sākotnēji uzinstalētas caur LogHub, bez liekiem apstiprinājuma logiem.</string>
+    <string name="settings_wifi_title">Tikai caur Wi-Fi</string>
+    <string name="settings_wifi_desc">Veikt ieplānotās pārbaudes un klusās APK lejupielādes tikai neierobežotā Wi-Fi tīklā.</string>
+    <string name="settings_rebuilds_title">Noteikt tās pašas versijas CI pārbūves</string>
+    <string name="settings_rebuilds_desc">Paziņot par jaunu būvējumu arī tad, ja versionName/versionCode nav mainīts, bet atšķiras SHA-256 vai commit.</string>
+    <string name="settings_channel_title">Vēlamais būvējuma kanāls</string>
+    <string name="channel_auto">Autom.</string>
+    <string name="channel_release">Release</string>
+    <string name="channel_debug">Debug</string>
+    <string name="settings_section_github">GitHub avots</string>
+    <string name="settings_token_title">Izvēles GitHub tokens (PAT)</string>
+    <string name="settings_token_desc">Nav vajadzīgs, ja repo publicē update.json. Noder tikai GitHub API rezerves pieprasījumiem.</string>
+    <string name="settings_token_hint">ghp_… (atstāj tukšu publiskiem repo)</string>
+    <string name="msg_token_saved">GitHub tokens saglabāts</string>
+    <string name="settings_section_appearance">Izskats un valoda</string>
+    <string name="settings_theme_title">Tēma</string>
+    <string name="theme_oled">OLED Melna</string>
+    <string name="theme_dark">Tumšā</string>
+    <string name="theme_light">Gaišā</string>
+    <string name="theme_system">Sistēmas</string>
+    <string name="settings_language_title">Valoda</string>
+    <string name="lang_system">Sistēmas</string>
+    <string name="lang_en">English</string>
+    <string name="lang_lv">Latviešu</string>
+    <string name="settings_section_about">Par LogHub</string>
+    <string name="about_body" formatted="false">LogHub uztur VoltLog, WiCellLog un VektorLog aktuālus no GitHub Releases, ļaujot VoltLog palikt 100% bezsaistē bez INTERNET atļaujas.</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_updates_name">Lietotņu atjauninājumi</string>
+    <string name="notif_channel_updates_desc">Paziņojumi, kad pieejamas jaunas VoltLog, WiCellLog, VektorLog vai LogHub versijas.</string>
+    <string name="notif_channel_silent_name">Klusie atjauninājumi</string>
+    <string name="notif_channel_silent_desc">Klusi apstiprinājumi pēc LogHub pabeigtas fona atjaunināšanas.</string>
+    <plurals name="notif_updates_title">
+        <item quantity="zero">Pieejami %1$d Log Suite atjauninājumu</item>
+        <item quantity="one">Pieejams %1$d Log Suite atjauninājums</item>
+        <item quantity="other">Pieejami %1$d Log Suite atjauninājumi</item>
+    </plurals>
+    <string name="notif_confirm_title">Apstiprini %1$s atjauninājumu</string>
+    <string name="notif_confirm_body">Uzspied, lai pabeigtu Android pakotnes instalēšanu.</string>
+    <string name="notif_silent_done_title">%1$s automātiski atjaunināta</string>
+    <string name="notif_silent_done_body">LogHub uzinstalēja atjauninājumu fonā.</string>
+</resources>

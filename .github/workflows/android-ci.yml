@@ -1,0 +1,246 @@
+name: Android CI
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Unit Tests, Lint & Debug/Release Artifacts
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configure Android SDK (API 36 & Build-Tools 35.0.0)
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ANDROID_SDK_DIR=""
+          for candidate_sdk in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" "/usr/local/lib/android/sdk"; do
+            if [ -n "$candidate_sdk" ] && [ -d "$candidate_sdk" ]; then
+              ANDROID_SDK_DIR="${candidate_sdk%/}"
+              [ -n "$ANDROID_SDK_DIR" ] || ANDROID_SDK_DIR="/"
+              break
+            fi
+          done
+          if [ -z "$ANDROID_SDK_DIR" ]; then
+            echo "::error::Android SDK directory not found"
+            exit 1
+          fi
+
+          export ANDROID_HOME="$ANDROID_SDK_DIR"
+          export ANDROID_SDK_ROOT="$ANDROID_SDK_DIR"
+          if [ -n "${GITHUB_ENV:-}" ]; then
+            echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+            echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          fi
+
+          SDKMANAGER=""
+          for candidate in "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$ANDROID_HOME/cmdline-tools/bin/sdkmanager" "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager; do
+            if [ -f "$candidate" ] && [ -x "$candidate" ]; then
+              SDKMANAGER="$candidate"
+              break
+            fi
+          done
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager || true)"
+          fi
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found"
+            exit 1
+          fi
+
+          MISSING_PACKAGES=()
+          [ -x "$ANDROID_HOME/platform-tools/adb" ] || MISSING_PACKAGES+=("platform-tools")
+          [ -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ] || MISSING_PACKAGES+=("build-tools;35.0.0")
+          [ -f "$ANDROID_HOME/platforms/android-36/android.jar" ] || MISSING_PACKAGES+=("platforms;android-36")
+
+          run_sdkmanager_yes() {
+            { yes 2>/dev/null || true; } | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "$@"
+          }
+
+          if [ "${#MISSING_PACKAGES[@]}" -gt 0 ]; then
+            run_sdkmanager_yes "${MISSING_PACKAGES[@]}"
+          fi
+          run_sdkmanager_yes --licenses
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: Cache CI debug keystore for consistent updates
+        uses: actions/cache@v6
+        with:
+          path: ~/.android/debug.keystore
+          key: loghub-ci-debug-keystore-v1
+
+      - name: Configure optional release signing from GitHub Secrets
+        id: signing
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          STORE_PW: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PW: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$STORE_PW" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PW" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > release-upload.jks
+            cat > keystore.properties <<EOF
+          storeFile=release-upload.jks
+          storePassword=$STORE_PW
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PW
+          EOF
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "Release signing configured from GitHub Secrets."
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "Release signing secrets not set — publishing direct debug APK to GitHub Releases."
+          fi
+
+      - name: Ensure Gradle wrapper is executable
+        run: chmod +x ./gradlew
+
+      - name: Run JVM unit tests and Android Lint
+        run: ./gradlew testDebugUnitTest lintDebug --no-daemon --stacktrace
+
+      - name: Build Debug APK and minified Release APK/AAB
+        run: ./gradlew assembleDebug assembleRelease bundleRelease --no-daemon --stacktrace
+
+      - name: Publish direct APK and update.json to GitHub Releases
+        if: (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) || github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IS_SIGNED: ${{ steps.signing.outputs.signed }}
+        run: |
+          set -euo pipefail
+          VERSION_NAME="$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' app/build.gradle.kts | head -n 1)"
+          VERSION_CODE="$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' app/build.gradle.kts | head -n 1)"
+          if [ -z "$VERSION_NAME" ]; then
+            echo "::error::Could not determine versionName from app/build.gradle.kts"
+            exit 1
+          fi
+
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="v${VERSION_NAME}"
+          fi
+
+          OUT_DIR="$(mktemp -d)"
+
+          if [ "$IS_SIGNED" = "true" ] && [ -f "app/build/outputs/apk/release/app-release.apk" ]; then
+            BUILD_TYPE="release"
+            APP_ID="com.loghub.suite"
+            ASSET_NAME="LogHub-${TAG}-release.apk"
+            cp "app/build/outputs/apk/release/app-release.apk" "${OUT_DIR}/${ASSET_NAME}"
+            BUILD_NOTE="Signed minified Release APK (recommended)"
+          else
+            BUILD_TYPE="debug"
+            APP_ID="com.loghub.suite.debug"
+            ASSET_NAME="LogHub-${TAG}-debug.apk"
+            cp "app/build/outputs/apk/debug/app-debug.apk" "${OUT_DIR}/${ASSET_NAME}"
+            BUILD_NOTE="Direct Debug APK (no ZIP extraction needed)"
+          fi
+
+          SHA256="$(sha256sum "${OUT_DIR}/${ASSET_NAME}" | awk '{print $1}')"
+          APK_SIZE="$(stat -c%s "${OUT_DIR}/${ASSET_NAME}")"
+          PUBLISHED_AT="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+          APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ASSET_NAME}"
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+
+          RELEASE_NOTES=$(cat <<EOF
+          ## LogHub ${TAG} (build ${VERSION_CODE:-1})
+
+          **${BUILD_NOTE}** — central updater & launcher for VoltLog, WiCellLog, and VektorLog.
+
+          - Commit: \`${SHORT_SHA}\`
+          - APK SHA-256: \`${SHA256}\`
+          EOF
+          )
+
+          APP_ID="$APP_ID" TAG="$TAG" VERSION_NAME="$VERSION_NAME" VERSION_CODE="${VERSION_CODE:-1}" \
+          BUILD_TYPE="$BUILD_TYPE" ASSET_NAME="$ASSET_NAME" APK_URL="$APK_URL" APK_SIZE="$APK_SIZE" \
+          SHA256="$SHA256" SHORT_SHA="$SHORT_SHA" PUBLISHED_AT="$PUBLISHED_AT" BUILD_NOTE="$BUILD_NOTE" \
+          python3 - "${OUT_DIR}/update.json" <<'PYEOF'
+          import json, os, sys
+          data = {
+              "appId": "loghub",
+              "applicationId": os.environ["APP_ID"],
+              "releasePackageId": "com.loghub.suite",
+              "debugPackageId": "com.loghub.suite.debug",
+              "tag": os.environ["TAG"],
+              "versionName": os.environ["VERSION_NAME"],
+              "versionCode": int(os.environ["VERSION_CODE"]),
+              "minSdk": 26,
+              "buildType": os.environ["BUILD_TYPE"],
+              "apkName": os.environ["ASSET_NAME"],
+              "apkUrl": os.environ["APK_URL"],
+              "apkSizeBytes": int(os.environ["APK_SIZE"]),
+              "sha256": os.environ["SHA256"],
+              "commit": os.environ["SHORT_SHA"],
+              "publishedAt": os.environ["PUBLISHED_AT"],
+              "releaseNotes": f'{os.environ["BUILD_NOTE"]} — LogHub {os.environ["TAG"]} (build {os.environ["VERSION_CODE"]}, commit {os.environ["SHORT_SHA"]})'
+          }
+          with open(sys.argv[1], "w", encoding="utf-8") as f:
+              json.dump(data, f, indent=2)
+              f.write("\n")
+          PYEOF
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${OUT_DIR}/${ASSET_NAME}" "${OUT_DIR}/update.json" --clobber
+            gh release edit "$TAG" --title "LogHub ${TAG}" --notes "$RELEASE_NOTES" --latest
+          else
+            gh release create "$TAG" "${OUT_DIR}/${ASSET_NAME}" "${OUT_DIR}/update.json" \
+              --target "$GITHUB_SHA" \
+              --title "LogHub ${TAG}" \
+              --notes "$RELEASE_NOTES" \
+              --latest
+          fi
+          rm -rf "$OUT_DIR"
+
+      - name: Clean up temporary signing files
+        if: always()
+        shell: bash
+        run: rm -f release-upload.jks keystore.properties
+
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: loghub-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload test and lint reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: loghub-reports
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
