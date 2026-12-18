@@ -4,7 +4,8 @@ Central Android updater, integrity verifier, and launcher for the **Log Suite**:
 - **VoltLog** (`com.voltlog.battery`) — 100% offline battery telemetry & charger lab
 - **WiCellLog** (`com.wicelllog.analyzer`) — Wi-Fi, cellular RF & LAN analyzer
 - **VektorLog** (`com.vektorlog.gps`) — offline tactical GPS & GNSS logger
-- **LogHub** (`com.loghub.suite`) — self-updating hub for all three apps
+- **FlightLog** (`com.flightlog.aviation`) — offline in-flight cockpit, 3D planet globe & personal flight passport
+- **LogHub** (`com.loghub.suite`) — self-updating hub for all suite apps
 
 ## Why a Shared Hub App?
 1. **VoltLog stays 100% offline** with zero `INTERNET` permission.

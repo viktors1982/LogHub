@@ -201,6 +201,8 @@ class UpdateEvaluatorTest {
         assertEquals(SuiteCatalog.voltLog, SuiteCatalog.findByPackageId("com.voltlog.battery.debug"))
         assertEquals(SuiteCatalog.wiCellLog, SuiteCatalog.findByPackageId("com.wicelllog.analyzer.debug"))
         assertEquals(SuiteCatalog.vektorLog, SuiteCatalog.findByPackageId("com.vektorlog.gps"))
+        assertEquals(SuiteCatalog.flightLog, SuiteCatalog.findByPackageId("com.flightlog.aviation"))
+        assertEquals(SuiteCatalog.flightLog, SuiteCatalog.findByPackageId("com.flightlog.aviation.debug"))
         assertNull(SuiteCatalog.findByPackageId("com.unknown.app"))
     }
 

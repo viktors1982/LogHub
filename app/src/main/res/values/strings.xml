@@ -12,6 +12,7 @@
     <string name="desc_voltlog">Offline Battery Telemetry &amp; Charger Lab</string>
     <string name="desc_wicelllog">Wi-Fi, Cellular RF &amp; LAN Analyzer</string>
     <string name="desc_vektorlog">Offline Tactical GPS &amp; GNSS Logger</string>
+    <string name="desc_flightlog">Offline In-Flight Cockpit, 3D Planet Globe &amp; Flight Passport</string>
     <string name="desc_loghub">Suite Updater &amp; Launcher</string>
 
     <!-- Summary & Banners -->
@@ -29,7 +30,7 @@
 
     <!-- Permissions -->
     <string name="perm_install_title">Enable app installations</string>
-    <string name="perm_install_body">Allow LogHub to install and update VoltLog, WiCellLog, and VektorLog APKs directly from GitHub Releases.</string>
+    <string name="perm_install_body">Allow LogHub to install and update VoltLog, WiCellLog, VektorLog, and FlightLog APKs directly from GitHub Releases.</string>
     <string name="perm_install_action">Grant permission</string>
     <string name="perm_notif_title">Enable update notifications</string>
     <string name="perm_notif_body">Get notified when background checks find new releases or finish silent updates.</string>
@@ -147,11 +148,11 @@
     <string name="lang_en">English</string>
     <string name="lang_lv">Latviešu</string>
     <string name="settings_section_about">About LogHub</string>
-    <string name="about_body" formatted="false">LogHub keeps VoltLog, WiCellLog, and VektorLog updated from GitHub Releases while letting VoltLog remain 100% offline with zero INTERNET permission.</string>
+    <string name="about_body" formatted="false">LogHub keeps VoltLog, WiCellLog, VektorLog, and FlightLog updated from GitHub Releases while letting VoltLog remain 100% offline with zero INTERNET permission.</string>
 
     <!-- Notifications -->
     <string name="notif_channel_updates_name">Suite Updates</string>
-    <string name="notif_channel_updates_desc">Notifications when new versions of VoltLog, WiCellLog, VektorLog, or LogHub are available.</string>
+    <string name="notif_channel_updates_desc">Notifications when new versions of VoltLog, WiCellLog, VektorLog, FlightLog, or LogHub are available.</string>
     <string name="notif_channel_silent_name">Silent Auto-Updates</string>
     <string name="notif_channel_silent_desc">Quiet confirmations after LogHub finishes a background update.</string>
     <plurals name="notif_updates_title">

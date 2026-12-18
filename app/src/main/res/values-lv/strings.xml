@@ -12,6 +12,7 @@
     <string name="desc_voltlog">Bezsaistes baterijas telemetrija un lādētāju laboratorija</string>
     <string name="desc_wicelllog">Wi-Fi, mobilā tīkla RF un LAN analizators</string>
     <string name="desc_vektorlog">Bezsaistes taktiskais GPS un GNSS reģistrators</string>
+    <string name="desc_flightlog">Bezsaistes lidojumu kabīne, 3D planētas globuss un lidojumu pase</string>
     <string name="desc_loghub">Lietotņu atjauninātājs un palaišanas centrs</string>
 
     <!-- Summary & Banners -->
@@ -30,7 +31,7 @@
 
     <!-- Permissions -->
     <string name="perm_install_title">Atļauj lietotņu instalēšanu</string>
-    <string name="perm_install_body">Piešķir LogHub atļauju instalēt un atjaunināt VoltLog, WiCellLog un VektorLog APK failus tieši no GitHub Releases.</string>
+    <string name="perm_install_body">Piešķir LogHub atļauju instalēt un atjaunināt VoltLog, WiCellLog, VektorLog un FlightLog APK failus tieši no GitHub Releases.</string>
     <string name="perm_install_action">Piešķirt atļauju</string>
     <string name="perm_notif_title">Ieslēdz atjauninājumu paziņojumus</string>
     <string name="perm_notif_body">Saņem paziņojumu, kad fona pārbaude atrod jaunas versijas vai pabeidz kluso atjaunināšanu.</string>
@@ -148,11 +149,11 @@
     <string name="lang_en">English</string>
     <string name="lang_lv">Latviešu</string>
     <string name="settings_section_about">Par LogHub</string>
-    <string name="about_body" formatted="false">LogHub uztur VoltLog, WiCellLog un VektorLog aktuālus no GitHub Releases, ļaujot VoltLog palikt 100% bezsaistē bez INTERNET atļaujas.</string>
+    <string name="about_body" formatted="false">LogHub uztur VoltLog, WiCellLog, VektorLog un FlightLog aktuālus no GitHub Releases, ļaujot VoltLog palikt 100% bezsaistē bez INTERNET atļaujas.</string>
 
     <!-- Notifications -->
     <string name="notif_channel_updates_name">Lietotņu atjauninājumi</string>
-    <string name="notif_channel_updates_desc">Paziņojumi, kad pieejamas jaunas VoltLog, WiCellLog, VektorLog vai LogHub versijas.</string>
+    <string name="notif_channel_updates_desc">Paziņojumi, kad pieejamas jaunas VoltLog, WiCellLog, VektorLog, FlightLog vai LogHub versijas.</string>
     <string name="notif_channel_silent_name">Klusie atjauninājumi</string>
     <string name="notif_channel_silent_desc">Klusi apstiprinājumi pēc LogHub pabeigtas fona atjaunināšanas.</string>
     <plurals name="notif_updates_title">

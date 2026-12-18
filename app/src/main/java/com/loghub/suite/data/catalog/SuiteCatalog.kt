@@ -39,6 +39,16 @@ object SuiteCatalog {
         accentColorHex = 0xFF10B981
     )
 
+    val flightLog = SuiteAppSpec(
+        id = SuiteAppId.FLIGHTLOG,
+        displayName = "FlightLog",
+        releasePackageId = "com.flightlog.aviation",
+        debugPackageId = "com.flightlog.aviation.debug",
+        githubOwner = "viktors1982",
+        githubRepo = "FlightLog",
+        accentColorHex = 0xFF38BDF8
+    )
+
     val logHub = SuiteAppSpec(
         id = SuiteAppId.LOGHUB,
         displayName = "LogHub",
@@ -50,8 +60,8 @@ object SuiteCatalog {
         isSelf = true
     )
 
-    val managedApps: List<SuiteAppSpec> = listOf(voltLog, wiCellLog, vektorLog)
-    val allApps: List<SuiteAppSpec> = listOf(voltLog, wiCellLog, vektorLog, logHub)
+    val managedApps: List<SuiteAppSpec> = listOf(voltLog, wiCellLog, vektorLog, flightLog)
+    val allApps: List<SuiteAppSpec> = listOf(voltLog, wiCellLog, vektorLog, flightLog, logHub)
 
     fun findById(id: SuiteAppId): SuiteAppSpec = allApps.first { it.id == id }
 
