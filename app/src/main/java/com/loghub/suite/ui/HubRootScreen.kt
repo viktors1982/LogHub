@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Flight
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Hub
+import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Security
@@ -1582,6 +1583,7 @@ private fun appIconFor(id: SuiteAppId): ImageVector = when (id) {
     SuiteAppId.WICELLLOG -> Icons.Filled.CellTower
     SuiteAppId.VEKTORLOG -> Icons.Filled.Explore
     SuiteAppId.FLIGHTLOG -> Icons.Filled.Flight
+    SuiteAppId.VITALLOG -> Icons.Filled.MonitorHeart
     SuiteAppId.LOGHUB -> Icons.Filled.Hub
 }
 
@@ -1591,6 +1593,7 @@ private fun appDescriptionFor(id: SuiteAppId): String = when (id) {
     SuiteAppId.WICELLLOG -> stringResource(R.string.desc_wicelllog)
     SuiteAppId.VEKTORLOG -> stringResource(R.string.desc_vektorlog)
     SuiteAppId.FLIGHTLOG -> stringResource(R.string.desc_flightlog)
+    SuiteAppId.VITALLOG -> stringResource(R.string.desc_vitallog)
     SuiteAppId.LOGHUB -> stringResource(R.string.desc_loghub)
 }
 

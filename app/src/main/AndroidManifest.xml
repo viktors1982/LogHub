@@ -26,6 +26,8 @@
         <package android:name="com.vektorlog.gps.debug" />
         <package android:name="com.flightlog.aviation" />
         <package android:name="com.flightlog.aviation.debug" />
+        <package android:name="com.vitallog.health" />
+        <package android:name="com.vitallog.health.debug" />
         <package android:name="com.loghub.suite" />
         <package android:name="com.loghub.suite.debug" />
     </queries>

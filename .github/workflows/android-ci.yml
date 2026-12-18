@@ -176,7 +176,7 @@ jobs:
           RELEASE_NOTES=$(cat <<EOF
           ## LogHub ${TAG} (build ${VERSION_CODE:-1})
 
-          **${BUILD_NOTE}** — central updater & launcher for VoltLog, WiCellLog, VektorLog, and FlightLog.
+          **${BUILD_NOTE}** — central updater & launcher for VoltLog, WiCellLog, VektorLog, FlightLog, and VitalLog.
 
           - Commit: \`${SHORT_SHA}\`
           - APK SHA-256: \`${SHA256}\`

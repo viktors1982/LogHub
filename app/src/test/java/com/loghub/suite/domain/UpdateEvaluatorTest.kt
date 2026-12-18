@@ -203,7 +203,41 @@ class UpdateEvaluatorTest {
         assertEquals(SuiteCatalog.vektorLog, SuiteCatalog.findByPackageId("com.vektorlog.gps"))
         assertEquals(SuiteCatalog.flightLog, SuiteCatalog.findByPackageId("com.flightlog.aviation"))
         assertEquals(SuiteCatalog.flightLog, SuiteCatalog.findByPackageId("com.flightlog.aviation.debug"))
+        assertEquals(SuiteCatalog.vitalLog, SuiteCatalog.findByPackageId("com.vitallog.health"))
+        assertEquals(SuiteCatalog.vitalLog, SuiteCatalog.findByPackageId("com.vitallog.health.debug"))
         assertNull(SuiteCatalog.findByPackageId("com.unknown.app"))
+    }
+
+    @Test
+    fun parseVitalLogUpdateJsonAndReleaseContract() {
+        val json = """
+            {
+              "appId": "vitallog",
+              "applicationId": "com.vitallog.health",
+              "releasePackageId": "com.vitallog.health",
+              "debugPackageId": "com.vitallog.health.debug",
+              "tag": "v1.0.0",
+              "versionName": "1.0.0",
+              "versionCode": 1,
+              "minSdk": 26,
+              "buildType": "release",
+              "apkName": "VitalLog-v1.0.0-release.apk",
+              "apkUrl": "https://github.com/viktors1982/VitalLog/releases/download/v1.0.0/VitalLog-v1.0.0-release.apk",
+              "apkSizeBytes": 3100000,
+              "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+              "commit": "abc1234",
+              "publishedAt": "2026-12-18T17:00:00Z",
+              "releaseNotes": "Signed minified Release APK (0 INTERNET)"
+            }
+        """.trimIndent()
+
+        val parsed = UpdateEvaluator.parseUpdateJson(SuiteCatalog.vitalLog, json)
+        assertEquals(SuiteCatalog.vitalLog.id, parsed.appId)
+        assertEquals("com.vitallog.health", parsed.applicationId)
+        assertEquals("v1.0.0", parsed.tag)
+        assertEquals(1L, parsed.versionCode)
+        assertFalse(parsed.isDebugApk)
+        assertEquals("https://github.com/viktors1982/VitalLog/releases/latest/download/update.json", SuiteCatalog.vitalLog.updateJsonUrl)
     }
 
     private fun sampleInstalled(

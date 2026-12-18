@@ -32,6 +32,7 @@ enum class SuiteAppId(val key: String) {
     WICELLLOG("wicelllog"),
     VEKTORLOG("vektorlog"),
     FLIGHTLOG("flightlog"),
+    VITALLOG("vitallog"),
     LOGHUB("loghub");
 
     companion object {
