@@ -14,7 +14,31 @@
     <string name="desc_vektorlog">Bezsaistes taktiskais GPS un GNSS reģistrators</string>
     <string name="desc_flightlog">Bezsaistes lidojumu kabīne, 3D planētas globuss un lidojumu pase</string>
     <string name="desc_vitallog">Bezsaistes biometrija, HRV atjaunošanās un šifrēts medicīnas seifs</string>
+    <string name="desc_macrolog">Bezsaistes uztura, makroelementu un pārtikas dienasgrāmata</string>
+    <string name="desc_ledgerlog">Bezsaistes personīgās finanses, budžeti un šifrēta izdevumu virsgrāmata</string>
+    <string name="desc_soniclog">Bezsaistes SPL skaņas mērītājs, FFT spektrs un akustikas analizators</string>
+    <string name="desc_orbitlog">Satelītu pārlidojumu, debesu kartes un kosmosa laikapstākļu observatorija</string>
+    <string name="desc_gridlog">Elektrības tarifu, tīkla oglekļa intensitātes un enerģijas plānotājs</string>
     <string name="desc_loghub">Lietotņu atjauninātājs un palaišanas centrs</string>
+
+    <!-- Suite categories & filters -->
+    <string name="cat_system_energy">Sistēma un enerģija</string>
+    <string name="cat_connectivity">Savienojamība un RF</string>
+    <string name="cat_navigation">Navigācija un lidojumi</string>
+    <string name="cat_health_nutrition">Veselība un uzturs</string>
+    <string name="cat_finance_home">Finanses un māja</string>
+    <string name="cat_acoustics_science">Akustika un zinātne</string>
+    <string name="cat_suite_hub">Centrs</string>
+    <string name="badge_zero_internet">0 INTERNET</string>
+
+    <string name="filter_all">Visas</string>
+    <string name="filter_updates">Atjauninājumi</string>
+    <string name="filter_installed">Instalētas</string>
+    <string name="filter_available">Pieejamas</string>
+    <string name="filter_empty_updates">Pašlaik nav pieejamu atjauninājumu.</string>
+    <string name="filter_empty_installed">Vēl nav instalēta neviena Log Suite lietotne.</string>
+    <string name="filter_empty_available">Visas Log Suite lietotnes jau ir instalētas.</string>
+    <string name="btn_show_all">Rādīt visas</string>
 
     <!-- Summary & Banners -->
     <string name="summary_all_up_to_date">Visas uzinstalētās lietotnes ir aktuālas</string>
@@ -32,7 +56,7 @@
 
     <!-- Permissions -->
     <string name="perm_install_title">Atļauj lietotņu instalēšanu</string>
-    <string name="perm_install_body">Piešķir LogHub atļauju instalēt un atjaunināt VoltLog, WiCellLog, VektorLog, FlightLog un VitalLog APK failus tieši no GitHub Releases.</string>
+    <string name="perm_install_body">Piešķir LogHub atļauju instalēt un atjaunināt Log Suite lietotņu APK failus tieši no GitHub Releases.</string>
     <string name="perm_install_action">Piešķirt atļauju</string>
     <string name="perm_notif_title">Ieslēdz atjauninājumu paziņojumus</string>
     <string name="perm_notif_body">Saņem paziņojumu, kad fona pārbaude atrod jaunas versijas vai pabeidz kluso atjaunināšanu.</string>
@@ -41,6 +65,7 @@
 
     <!-- Status Badges -->
     <string name="status_not_installed">Nav instalēta</string>
+    <string name="status_no_release_yet">Vēl nav izlaista</string>
     <string name="status_up_to_date">Aktuāla</string>
     <string name="status_update_available">Ir atjauninājums</string>
     <string name="status_rebuild_available">Jaunāks būvējums</string>
@@ -51,6 +76,7 @@
     <string name="label_installed">Instalēta</string>
     <string name="label_latest">Jaunākā</string>
     <string name="label_none">—</string>
+    <string name="label_coming_soon">Drīzumā</string>
     <string name="label_release">Release</string>
     <string name="label_debug">Debug</string>
     <string name="badge_silent_ready">Klusais auto-update aktīvs</string>
@@ -150,11 +176,11 @@
     <string name="lang_en">English</string>
     <string name="lang_lv">Latviešu</string>
     <string name="settings_section_about">Par LogHub</string>
-    <string name="about_body" formatted="false">LogHub uztur VoltLog, WiCellLog, VektorLog, FlightLog un VitalLog aktuālus no GitHub Releases, ļaujot VoltLog un VitalLog palikt 100% bezsaistē bez INTERNET atļaujas.</string>
+    <string name="about_body" formatted="false">LogHub uztur visas Log Suite lietotnes aktuālas no GitHub Releases, ļaujot bezsaistes lietotnēm palikt 100% bezsaistē bez INTERNET atļaujas.</string>
 
     <!-- Notifications -->
     <string name="notif_channel_updates_name">Lietotņu atjauninājumi</string>
-    <string name="notif_channel_updates_desc">Paziņojumi, kad pieejamas jaunas VoltLog, WiCellLog, VektorLog, FlightLog, VitalLog vai LogHub versijas.</string>
+    <string name="notif_channel_updates_desc">Paziņojumi, kad pieejamas jaunas Log Suite lietotņu vai LogHub versijas.</string>
     <string name="notif_channel_silent_name">Klusie atjauninājumi</string>
     <string name="notif_channel_silent_desc">Klusi apstiprinājumi pēc LogHub pabeigtas fona atjaunināšanas.</string>
     <plurals name="notif_updates_title">
@@ -164,6 +190,10 @@
     </plurals>
     <string name="notif_confirm_title">Apstiprini %1$s atjauninājumu</string>
     <string name="notif_confirm_body">Uzspied, lai pabeigtu Android pakotnes instalēšanu.</string>
+    <string name="notif_confirm_group_title">Apstiprini Log Suite instalācijas</string>
+    <string name="notif_confirm_group_body">Uzspied, lai pārskatītu gaidošās Android pakotņu instalācijas.</string>
     <string name="notif_silent_done_title">%1$s automātiski atjaunināta</string>
     <string name="notif_silent_done_body">LogHub uzinstalēja atjauninājumu fonā.</string>
+    <string name="notif_silent_group_title">Log Suite lietotnes automātiski atjauninātas</string>
+    <string name="notif_silent_group_body">LogHub pabeidza atjaunināšanu fonā.</string>
 </resources>

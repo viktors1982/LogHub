@@ -32,7 +32,11 @@ sealed interface InstallSessionEvent {
 
 object InstallEventBus {
 
-    private val _events = MutableSharedFlow<InstallSessionEvent>(extraBufferCapacity = 16)
+    internal const val EVENT_BUFFER_CAPACITY = 64
+
+    private val _events = MutableSharedFlow<InstallSessionEvent>(
+        extraBufferCapacity = EVENT_BUFFER_CAPACITY
+    )
     val events: SharedFlow<InstallSessionEvent> = _events.asSharedFlow()
 
     @Volatile

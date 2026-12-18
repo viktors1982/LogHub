@@ -36,7 +36,42 @@ class PackageInstallManager(
         const val EXTRA_VERSION_CODE = "loghub_version_code"
         const val EXTRA_APK_PATH = "loghub_apk_path"
         const val EXTRA_IS_BACKGROUND = "loghub_is_background"
+        const val STALE_APK_MAX_AGE_MS = 24L * 60L * 60L * 1000L
+
+        internal fun pruneStaleCachedApksIn(
+            dir: File,
+            nowMs: Long = System.currentTimeMillis(),
+            maxAgeMs: Long = STALE_APK_MAX_AGE_MS,
+            excludeFile: File? = null
+        ): Int {
+            if (!dir.exists() || !dir.isDirectory) return 0
+            val effectiveMaxAge = maxAgeMs.coerceAtLeast(0L)
+            val excludedCanonical = excludeFile?.let { runCatching { it.canonicalPath }.getOrNull() }
+            var deleted = 0
+            dir.listFiles()?.forEach { file ->
+                if (!file.isFile) return@forEach
+                if (excludedCanonical != null) {
+                    val fileCanonical = runCatching { file.canonicalPath }.getOrNull()
+                    if (fileCanonical == excludedCanonical) return@forEach
+                }
+                val ageMs = nowMs - file.lastModified()
+                if (ageMs > effectiveMaxAge && runCatching { file.delete() }.getOrDefault(false)) {
+                    deleted++
+                }
+            }
+            return deleted
+        }
     }
+
+    fun pruneStaleCachedApks(
+        maxAgeMs: Long = STALE_APK_MAX_AGE_MS,
+        excludeFile: File? = null
+    ): Int = pruneStaleCachedApksIn(
+        dir = File(context.cacheDir, "apks"),
+        nowMs = System.currentTimeMillis(),
+        maxAgeMs = maxAgeMs,
+        excludeFile = excludeFile
+    )
 
     suspend fun commitApkInstall(
         appId: SuiteAppId,
@@ -49,6 +84,7 @@ class PackageInstallManager(
         skipSignaturePrecheck: Boolean = false
     ): Result<InstallCommitOutcome> = withContext(Dispatchers.IO) {
         runCatching {
+            pruneStaleCachedApks(excludeFile = apkFile)
             if (!apkFile.exists() || apkFile.length() <= 0L) {
                 throw IOException("Downloaded APK file is missing or empty")
             }
@@ -130,10 +166,15 @@ class PackageInstallManager(
                 session.commit(pendingIntent.intentSender)
             } catch (t: Throwable) {
                 runCatching { session.abandon() }
+                runCatching { apkFile.delete() }
                 throw t
             } finally {
                 runCatching { session.close() }
             }
+
+            // Android has already copied the APK bytes into the PackageInstaller session,
+            // so delete the staged cache file immediately (kept only on SignatureMismatch above).
+            runCatching { apkFile.delete() }
 
             InstallCommitOutcome.Committed
         }

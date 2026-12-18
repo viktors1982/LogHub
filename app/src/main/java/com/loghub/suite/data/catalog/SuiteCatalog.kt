@@ -2,6 +2,7 @@ package com.loghub.suite.data.catalog
 
 import com.loghub.suite.data.model.SuiteAppId
 import com.loghub.suite.data.model.SuiteAppSpec
+import com.loghub.suite.data.model.SuiteCategory
 
 object SuiteCatalog {
 
@@ -16,7 +17,9 @@ object SuiteCatalog {
         debugPackageId = "com.voltlog.battery.debug",
         githubOwner = "viktors1982",
         githubRepo = "VoltLog",
-        accentColorHex = 0xFFF59E0B
+        accentColorHex = 0xFFF59E0B,
+        category = SuiteCategory.SYSTEM_ENERGY,
+        isZeroInternet = true
     )
 
     val wiCellLog = SuiteAppSpec(
@@ -26,7 +29,9 @@ object SuiteCatalog {
         debugPackageId = "com.wicelllog.analyzer.debug",
         githubOwner = "viktors1982",
         githubRepo = "WiCellLog",
-        accentColorHex = 0xFFA855F7
+        accentColorHex = 0xFFA855F7,
+        category = SuiteCategory.CONNECTIVITY,
+        isZeroInternet = false
     )
 
     val vektorLog = SuiteAppSpec(
@@ -36,7 +41,9 @@ object SuiteCatalog {
         debugPackageId = "com.vektorlog.gps.debug",
         githubOwner = "viktors1982",
         githubRepo = "VektorLog",
-        accentColorHex = 0xFF10B981
+        accentColorHex = 0xFF10B981,
+        category = SuiteCategory.NAVIGATION,
+        isZeroInternet = false
     )
 
     val flightLog = SuiteAppSpec(
@@ -46,7 +53,9 @@ object SuiteCatalog {
         debugPackageId = "com.flightlog.aviation.debug",
         githubOwner = "viktors1982",
         githubRepo = "FlightLog",
-        accentColorHex = 0xFF38BDF8
+        accentColorHex = 0xFF38BDF8,
+        category = SuiteCategory.NAVIGATION,
+        isZeroInternet = false
     )
 
     val vitalLog = SuiteAppSpec(
@@ -56,7 +65,69 @@ object SuiteCatalog {
         debugPackageId = "com.vitallog.health.debug",
         githubOwner = "viktors1982",
         githubRepo = "VitalLog",
-        accentColorHex = 0xFF14B8A6
+        accentColorHex = 0xFF14B8A6,
+        category = SuiteCategory.HEALTH_NUTRITION,
+        isZeroInternet = true
+    )
+
+    val macroLog = SuiteAppSpec(
+        id = SuiteAppId.MACROLOG,
+        displayName = "MacroLog",
+        releasePackageId = "com.macrolog.nutrition",
+        debugPackageId = "com.macrolog.nutrition.debug",
+        githubOwner = "viktors1982",
+        githubRepo = "MacroLog",
+        accentColorHex = 0xFFFB7185,
+        category = SuiteCategory.HEALTH_NUTRITION,
+        isZeroInternet = true
+    )
+
+    val ledgerLog = SuiteAppSpec(
+        id = SuiteAppId.LEDGERLOG,
+        displayName = "LedgerLog",
+        releasePackageId = "com.ledgerlog.finance",
+        debugPackageId = "com.ledgerlog.finance.debug",
+        githubOwner = "viktors1982",
+        githubRepo = "LedgerLog",
+        accentColorHex = 0xFFF43F5E,
+        category = SuiteCategory.FINANCE_HOME,
+        isZeroInternet = true
+    )
+
+    val sonicLog = SuiteAppSpec(
+        id = SuiteAppId.SONICLOG,
+        displayName = "SonicLog",
+        releasePackageId = "com.soniclog.acoustics",
+        debugPackageId = "com.soniclog.acoustics.debug",
+        githubOwner = "viktors1982",
+        githubRepo = "SonicLog",
+        accentColorHex = 0xFFEC4899,
+        category = SuiteCategory.ACOUSTICS_SCIENCE,
+        isZeroInternet = true
+    )
+
+    val orbitLog = SuiteAppSpec(
+        id = SuiteAppId.ORBITLOG,
+        displayName = "OrbitLog",
+        releasePackageId = "com.orbitlog.cosmos",
+        debugPackageId = "com.orbitlog.cosmos.debug",
+        githubOwner = "viktors1982",
+        githubRepo = "OrbitLog",
+        accentColorHex = 0xFF818CF8,
+        category = SuiteCategory.ACOUSTICS_SCIENCE,
+        isZeroInternet = false
+    )
+
+    val gridLog = SuiteAppSpec(
+        id = SuiteAppId.GRIDLOG,
+        displayName = "GridLog",
+        releasePackageId = "com.gridlog.energy",
+        debugPackageId = "com.gridlog.energy.debug",
+        githubOwner = "viktors1982",
+        githubRepo = "GridLog",
+        accentColorHex = 0xFFF97316,
+        category = SuiteCategory.SYSTEM_ENERGY,
+        isZeroInternet = false
     )
 
     val logHub = SuiteAppSpec(
@@ -67,11 +138,25 @@ object SuiteCatalog {
         githubOwner = "viktors1982",
         githubRepo = "LogHub",
         accentColorHex = 0xFF00E5FF,
+        category = SuiteCategory.SUITE_HUB,
+        isZeroInternet = false,
         isSelf = true
     )
 
-    val managedApps: List<SuiteAppSpec> = listOf(voltLog, wiCellLog, vektorLog, flightLog, vitalLog)
-    val allApps: List<SuiteAppSpec> = listOf(voltLog, wiCellLog, vektorLog, flightLog, vitalLog, logHub)
+    val managedApps: List<SuiteAppSpec> = listOf(
+        voltLog,
+        wiCellLog,
+        vektorLog,
+        flightLog,
+        vitalLog,
+        macroLog,
+        ledgerLog,
+        sonicLog,
+        orbitLog,
+        gridLog
+    )
+
+    val allApps: List<SuiteAppSpec> = managedApps + logHub
 
     fun findById(id: SuiteAppId): SuiteAppSpec = allApps.first { it.id == id }
 

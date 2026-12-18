@@ -26,22 +26,22 @@ private val Context.hubDataStore by preferencesDataStore(name = "loghub_prefs")
 
 class HubPreferencesRepository(private val context: Context) {
 
-    private companion object {
-        const val THEME_CACHE_PREFS = "loghub_theme_cache"
-        const val KEY_CACHED_THEME = "theme_mode"
-        const val MAX_ACTIVITY_ENTRIES = 40
+    companion object {
+        private const val THEME_CACHE_PREFS = "loghub_theme_cache"
+        private const val KEY_CACHED_THEME = "theme_mode"
+        internal const val MAX_ACTIVITY_ENTRIES = 150
 
-        val KEY_THEME = stringPreferencesKey("theme_mode")
-        val KEY_CHECK_INTERVAL = longPreferencesKey("check_interval_hours")
-        val KEY_SILENT_AUTO_UPDATE = booleanPreferencesKey("silent_auto_update")
-        val KEY_WIFI_ONLY = booleanPreferencesKey("wifi_only")
-        val KEY_DETECT_REBUILDS = booleanPreferencesKey("detect_same_version_rebuilds")
-        val KEY_CHANNEL_PREF = stringPreferencesKey("channel_preference")
-        val KEY_GITHUB_TOKEN = stringPreferencesKey("github_token")
-        val KEY_LAST_CHECK = longPreferencesKey("last_check_epoch_ms")
-        val KEY_TRACKED_INSTALLS = stringPreferencesKey("tracked_installs_json")
-        val KEY_CACHED_RELEASES = stringPreferencesKey("cached_releases_json")
-        val KEY_ACTIVITY_LOG = stringPreferencesKey("activity_log_json")
+        private val KEY_THEME = stringPreferencesKey("theme_mode")
+        private val KEY_CHECK_INTERVAL = longPreferencesKey("check_interval_hours")
+        private val KEY_SILENT_AUTO_UPDATE = booleanPreferencesKey("silent_auto_update")
+        private val KEY_WIFI_ONLY = booleanPreferencesKey("wifi_only")
+        private val KEY_DETECT_REBUILDS = booleanPreferencesKey("detect_same_version_rebuilds")
+        private val KEY_CHANNEL_PREF = stringPreferencesKey("channel_preference")
+        private val KEY_GITHUB_TOKEN = stringPreferencesKey("github_token")
+        private val KEY_LAST_CHECK = longPreferencesKey("last_check_epoch_ms")
+        private val KEY_TRACKED_INSTALLS = stringPreferencesKey("tracked_installs_json")
+        private val KEY_CACHED_RELEASES = stringPreferencesKey("cached_releases_json")
+        private val KEY_ACTIVITY_LOG = stringPreferencesKey("activity_log_json")
     }
 
     val settingsFlow: Flow<HubSettings> = context.hubDataStore.data.map { prefs ->
@@ -127,9 +127,16 @@ class HubPreferencesRepository(private val context: Context) {
     }
 
     suspend fun saveCachedRelease(info: RemoteReleaseInfo) {
+        saveCachedReleases(listOf(info))
+    }
+
+    suspend fun saveCachedReleases(releases: Collection<RemoteReleaseInfo>) {
+        if (releases.isEmpty()) return
         context.hubDataStore.edit { prefs ->
             val map = decodeCachedReleases(prefs[KEY_CACHED_RELEASES]).toMutableMap()
-            map[info.appId] = info
+            releases.forEach { info ->
+                map[info.appId] = info
+            }
             prefs[KEY_CACHED_RELEASES] = encodeCachedReleases(map)
         }
     }

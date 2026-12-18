@@ -14,7 +14,31 @@
     <string name="desc_vektorlog">Offline Tactical GPS &amp; GNSS Logger</string>
     <string name="desc_flightlog">Offline In-Flight Cockpit, 3D Planet Globe &amp; Flight Passport</string>
     <string name="desc_vitallog">Offline Biometrics, HRV Recovery &amp; Encrypted Medical Vault</string>
+    <string name="desc_macrolog">Offline Nutrition, Macro Tracker &amp; Barcode Food Diary</string>
+    <string name="desc_ledgerlog">Offline Personal Finance, Budgets &amp; Encrypted Expense Ledger</string>
+    <string name="desc_soniclog">Offline SPL Sound Meter, FFT Spectrum &amp; Acoustic Analyzer</string>
+    <string name="desc_orbitlog">Satellite Pass Tracker, Sky Map &amp; Space Weather Observatory</string>
+    <string name="desc_gridlog">Electricity Tariffs, Grid Carbon Intensity &amp; Energy Planner</string>
     <string name="desc_loghub">Suite Updater &amp; Launcher</string>
+
+    <!-- Suite categories & filters -->
+    <string name="cat_system_energy">System &amp; Energy</string>
+    <string name="cat_connectivity">Connectivity &amp; RF</string>
+    <string name="cat_navigation">Navigation &amp; Flight</string>
+    <string name="cat_health_nutrition">Health &amp; Nutrition</string>
+    <string name="cat_finance_home">Finance &amp; Home</string>
+    <string name="cat_acoustics_science">Acoustics &amp; Science</string>
+    <string name="cat_suite_hub">Suite Hub</string>
+    <string name="badge_zero_internet">0 INTERNET</string>
+
+    <string name="filter_all">All</string>
+    <string name="filter_updates">Updates</string>
+    <string name="filter_installed">Installed</string>
+    <string name="filter_available">Available</string>
+    <string name="filter_empty_updates">No pending updates right now.</string>
+    <string name="filter_empty_installed">No managed suite apps installed yet.</string>
+    <string name="filter_empty_available">All managed suite apps are already installed.</string>
+    <string name="btn_show_all">Show all apps</string>
 
     <!-- Summary & Banners -->
     <string name="summary_all_up_to_date">All installed suite apps are up to date</string>
@@ -31,7 +55,7 @@
 
     <!-- Permissions -->
     <string name="perm_install_title">Enable app installations</string>
-    <string name="perm_install_body">Allow LogHub to install and update VoltLog, WiCellLog, VektorLog, FlightLog, and VitalLog APKs directly from GitHub Releases.</string>
+    <string name="perm_install_body">Allow LogHub to install and update Log Suite APKs directly from GitHub Releases.</string>
     <string name="perm_install_action">Grant permission</string>
     <string name="perm_notif_title">Enable update notifications</string>
     <string name="perm_notif_body">Get notified when background checks find new releases or finish silent updates.</string>
@@ -40,6 +64,7 @@
 
     <!-- Status Badges -->
     <string name="status_not_installed">Not installed</string>
+    <string name="status_no_release_yet">Not released yet</string>
     <string name="status_up_to_date">Up to date</string>
     <string name="status_update_available">Update ready</string>
     <string name="status_rebuild_available">Newer build</string>
@@ -50,6 +75,7 @@
     <string name="label_installed">Installed</string>
     <string name="label_latest">Latest</string>
     <string name="label_none">—</string>
+    <string name="label_coming_soon">Coming soon</string>
     <string name="label_release">Release</string>
     <string name="label_debug">Debug</string>
     <string name="badge_silent_ready">Silent auto-update active</string>
@@ -149,11 +175,11 @@
     <string name="lang_en">English</string>
     <string name="lang_lv">Latviešu</string>
     <string name="settings_section_about">About LogHub</string>
-    <string name="about_body" formatted="false">LogHub keeps VoltLog, WiCellLog, VektorLog, FlightLog, and VitalLog updated from GitHub Releases while letting VoltLog and VitalLog remain 100% offline with zero INTERNET permission.</string>
+    <string name="about_body" formatted="false">LogHub keeps all Log Suite apps updated from GitHub Releases while letting zero-internet suite apps remain 100% offline with zero INTERNET permission.</string>
 
     <!-- Notifications -->
     <string name="notif_channel_updates_name">Suite Updates</string>
-    <string name="notif_channel_updates_desc">Notifications when new versions of VoltLog, WiCellLog, VektorLog, FlightLog, VitalLog, or LogHub are available.</string>
+    <string name="notif_channel_updates_desc">Notifications when new versions of Log Suite apps or LogHub are available.</string>
     <string name="notif_channel_silent_name">Silent Auto-Updates</string>
     <string name="notif_channel_silent_desc">Quiet confirmations after LogHub finishes a background update.</string>
     <plurals name="notif_updates_title">
@@ -162,6 +188,10 @@
     </plurals>
     <string name="notif_confirm_title">Confirm %1$s update</string>
     <string name="notif_confirm_body">Tap to complete the pending Android package installation.</string>
+    <string name="notif_confirm_group_title">Confirm Log Suite installs</string>
+    <string name="notif_confirm_group_body">Tap to review pending Android package installations.</string>
     <string name="notif_silent_done_title">%1$s auto-updated</string>
     <string name="notif_silent_done_body">Installed silently in the background by LogHub.</string>
+    <string name="notif_silent_group_title">Log Suite apps auto-updated</string>
+    <string name="notif_silent_group_body">Background updates completed by LogHub.</string>
 </resources>

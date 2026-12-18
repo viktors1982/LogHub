@@ -32,6 +32,7 @@ class LogHubApp : Application() {
         NotificationHelper.ensureChannels(this)
         appScope.launch {
             runCatching {
+                container.installManager.pruneStaleCachedApks()
                 val settings = container.preferencesRepository.getCurrentSettings()
                 UpdateScheduler.syncSchedule(this@LogHubApp, settings)
             }

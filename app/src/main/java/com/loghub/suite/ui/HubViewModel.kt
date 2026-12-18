@@ -20,26 +20,32 @@ import com.loghub.suite.data.model.SuiteAppId
 import com.loghub.suite.data.model.SuiteAppUiModel
 import com.loghub.suite.data.model.TrackedInstallRecord
 import com.loghub.suite.data.model.UpdateStatus
+import com.loghub.suite.data.remote.NoReleasePublishedException
 import com.loghub.suite.domain.UpdateEvaluator
 import com.loghub.suite.installer.InstallCommitOutcome
 import com.loghub.suite.installer.InstallEventBus
 import com.loghub.suite.installer.InstallSessionEvent
 import com.loghub.suite.work.UpdateScheduler
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 data class HubUiState(
     val apps: List<SuiteAppUiModel> = emptyList(),
@@ -71,6 +77,11 @@ class HubViewModel(
     private val container: AppContainer
 ) : AndroidViewModel(application) {
 
+    private companion object {
+        const val MAX_CONCURRENT_CHECKS = 4
+        const val BATCH_INSTALL_TIMEOUT_MS = 120_000L
+    }
+
     private val prefs = container.preferencesRepository
     private val inspector = container.inspector
     private val releaseClient = container.releaseClient
@@ -91,18 +102,22 @@ class HubViewModel(
     private val _uiState = MutableStateFlow(HubUiState())
     val uiState: StateFlow<HubUiState> = _uiState.asStateFlow()
 
-    private val _effects = MutableSharedFlow<HubUiEffect>(extraBufferCapacity = 8)
-    val effects: SharedFlow<HubUiEffect> = _effects.asSharedFlow()
+    private val _effects = Channel<HubUiEffect>(Channel.UNLIMITED)
+    val effects: Flow<HubUiEffect> = _effects.receiveAsFlow()
 
-    private var remoteCache: MutableMap<SuiteAppId, RemoteReleaseInfo> = mutableMapOf()
+    private val remoteCache = ConcurrentHashMap<SuiteAppId, RemoteReleaseInfo>()
+    private val noReleaseApps: MutableSet<SuiteAppId> = ConcurrentHashMap.newKeySet()
+    @Volatile
     private var trackedCache: Map<SuiteAppId, TrackedInstallRecord> = emptyMap()
-    private val activeJobs = mutableMapOf<SuiteAppId, Job>()
+    private val activeJobs = ConcurrentHashMap<SuiteAppId, Job>()
+    private val inProgressApps: MutableSet<SuiteAppId> = ConcurrentHashMap.newKeySet()
+    private val pendingInstallCompletions = ConcurrentHashMap<SuiteAppId, CompletableDeferred<InstallSessionEvent>>()
     private var checkAllJob: Job? = null
     private var batchJob: Job? = null
 
     init {
         viewModelScope.launch {
-            remoteCache = prefs.getCachedReleases().toMutableMap()
+            remoteCache.putAll(prefs.getCachedReleases())
             trackedCache = prefs.getTrackedInstalls()
             rebuildAppList()
             checkAllUpdates()
@@ -120,7 +135,10 @@ class HubViewModel(
                             InstallProgressState.PendingConfirmation(event.confirmIntent)
                         )
                         if (!event.isBackground) {
-                            _effects.tryEmit(HubUiEffect.LaunchInstallConfirmation(event.confirmIntent))
+                            _effects.trySend(HubUiEffect.LaunchInstallConfirmation(event.confirmIntent))
+                        } else {
+                            // Confirmation handed off to background notification; unblock sequential batch
+                            pendingInstallCompletions.remove(event.appId)?.complete(event)
                         }
                     }
 
@@ -131,11 +149,13 @@ class HubViewModel(
                             .getString(R.string.status_install_success, appName)
                         updateAppInstallState(event.appId, InstallProgressState.Succeeded(msg))
                         rebuildAppList(preserveInstallState = true)
+                        pendingInstallCompletions.remove(event.appId)?.complete(event)
                     }
 
                     is InstallSessionEvent.Failed -> {
                         updateAppInstallState(event.appId, InstallProgressState.Failed(event.message))
                         rebuildAppList(preserveInstallState = true)
+                        pendingInstallCompletions.remove(event.appId)?.complete(event)
                     }
                 }
             }
@@ -173,48 +193,74 @@ class HubViewModel(
                 )
             }
 
-            val errors = mutableMapOf<SuiteAppId, String?>()
+            val errors = ConcurrentHashMap<SuiteAppId, String>()
+            val fetchedReleases = ConcurrentHashMap<SuiteAppId, RemoteReleaseInfo>()
+            val networkSemaphore = Semaphore(permits = MAX_CONCURRENT_CHECKS)
+
             coroutineScope {
                 SuiteCatalog.allApps.map { spec ->
                     async {
-                        val installed = inspector.inspect(spec, currentSettings.channelPreference)
-                        val res = releaseClient.fetchLatestRelease(
-                            appSpec = spec,
-                            channelPreference = currentSettings.channelPreference,
-                            installedIsDebug = installed?.isDebugVariant,
-                            githubToken = currentSettings.githubToken
-                        )
-                        res.onSuccess { info ->
-                            synchronized(remoteCache) {
+                        networkSemaphore.withPermit {
+                            val installed = inspector.inspect(spec, currentSettings.channelPreference)
+                            val res = releaseClient.fetchLatestRelease(
+                                appSpec = spec,
+                                channelPreference = currentSettings.channelPreference,
+                                installedIsDebug = installed?.isDebugVariant,
+                                githubToken = currentSettings.githubToken
+                            )
+                            res.onSuccess { info ->
                                 remoteCache[spec.id] = info
-                            }
-                            prefs.saveCachedRelease(info)
-                            synchronized(errors) { errors[spec.id] = null }
-                        }.onFailure { err ->
-                            synchronized(errors) {
-                                errors[spec.id] = err.message ?: err.javaClass.simpleName
+                                fetchedReleases[spec.id] = info
+                                noReleaseApps.remove(spec.id)
+                            }.onFailure { err ->
+                                if (err is NoReleasePublishedException) {
+                                    remoteCache.remove(spec.id)
+                                    noReleaseApps.add(spec.id)
+                                } else {
+                                    noReleaseApps.remove(spec.id)
+                                    errors[spec.id] = err.message ?: err.javaClass.simpleName
+                                }
                             }
                         }
                     }
                 }.awaitAll()
             }
 
+            if (fetchedReleases.isNotEmpty()) {
+                prefs.saveCachedReleases(fetchedReleases.values)
+            }
             prefs.recordLastCheck(System.currentTimeMillis())
-            rebuildAppList(preserveInstallState = true, checkErrors = errors)
+
+            val finalErrors: Map<SuiteAppId, String?> = SuiteCatalog.allApps.associate { spec ->
+                spec.id to errors[spec.id]
+            }
+            rebuildAppList(preserveInstallState = true, checkErrors = finalErrors)
             _uiState.update { it.copy(isCheckingAll = false) }
         }
     }
 
     fun installOrUpdateApp(appId: SuiteAppId) {
-        if (activeJobs[appId]?.isActive == true) return
+        if (activeJobs[appId]?.isActive == true || appId in inProgressApps) return
         val job = viewModelScope.launch {
-            runInstallFlow(appId)
+            try {
+                runInstallFlow(appId, awaitCompletion = false)
+            } finally {
+                activeJobs.remove(appId)
+            }
         }
         activeJobs[appId] = job
     }
 
     fun updateAllPending() {
         if (batchJob?.isActive == true) return
+        if (!inspector.canRequestPackageInstalls()) {
+            _effects.trySend(
+                HubUiEffect.ShowMessage(
+                    getApplication<Application>().getString(R.string.msg_enable_unknown_sources_first)
+                )
+            )
+            return
+        }
         val targets = _uiState.value.managedApps
             .filter {
                 it.evaluation.status == UpdateStatus.UPDATE_AVAILABLE ||
@@ -228,7 +274,8 @@ class HubViewModel(
             _uiState.update { it.copy(isBatchUpdating = true) }
             try {
                 for (id in targets) {
-                    runInstallFlow(id)
+                    if (activeJobs[id]?.isActive == true) continue
+                    runInstallFlow(id, awaitCompletion = true)
                 }
             } finally {
                 _uiState.update { it.copy(isBatchUpdating = false) }
@@ -263,7 +310,7 @@ class HubViewModel(
         val model = _uiState.value.apps.firstOrNull { it.spec.id == appId } ?: return
         val pkg = model.installed?.packageId ?: return
         if (!inspector.launchApp(pkg)) {
-            _effects.tryEmit(
+            _effects.trySend(
                 HubUiEffect.ShowMessage(
                     getApplication<Application>().getString(R.string.err_cannot_open_app, model.spec.displayName)
                 )
@@ -320,71 +367,103 @@ class HubViewModel(
         viewModelScope.launch { prefs.clearActivityLog() }
     }
 
-    private suspend fun runInstallFlow(appId: SuiteAppId) {
-        val appContext = getApplication<Application>()
-        if (!inspector.canRequestPackageInstalls()) {
-            _effects.tryEmit(
-                HubUiEffect.ShowMessage(appContext.getString(R.string.msg_enable_unknown_sources_first))
-            )
-            return
-        }
-
-        val currentSettings = prefs.getCurrentSettings()
-        val spec = SuiteCatalog.findById(appId)
-        var remote = remoteCache[appId]
-        if (remote == null) {
-            val installed = inspector.inspect(spec, currentSettings.channelPreference)
-            val fetched = releaseClient.fetchLatestRelease(
-                appSpec = spec,
-                channelPreference = currentSettings.channelPreference,
-                installedIsDebug = installed?.isDebugVariant,
-                githubToken = currentSettings.githubToken
-            )
-            remote = fetched.getOrElse { err ->
-                updateAppInstallState(
-                    appId,
-                    InstallProgressState.Failed(err.message ?: appContext.getString(R.string.err_fetch_failed))
+    private suspend fun runInstallFlow(appId: SuiteAppId, awaitCompletion: Boolean) {
+        if (!inProgressApps.add(appId)) return
+        try {
+            val appContext = getApplication<Application>()
+            if (!inspector.canRequestPackageInstalls()) {
+                _effects.trySend(
+                    HubUiEffect.ShowMessage(appContext.getString(R.string.msg_enable_unknown_sources_first))
                 )
                 return
             }
-            remoteCache[appId] = remote
-            prefs.saveCachedRelease(remote)
-        }
 
-        updateAppInstallState(appId, InstallProgressState.Downloading(0f, 0L, remote.apkSizeBytes))
-        val targetFile = File(appContext.cacheDir, "apks/${spec.id.key}-${remote.tag}.apk")
-        val downloadResult = releaseClient.downloadApk(
-            urlString = remote.apkUrl,
-            targetFile = targetFile,
-            expectedSha256 = remote.sha256,
-            fallbackTotalBytes = remote.apkSizeBytes
-        ) { progress, downloaded, total ->
-            updateAppInstallState(
-                appId,
-                InstallProgressState.Downloading(progress, downloaded, total)
+            val currentSettings = prefs.getCurrentSettings()
+            val spec = SuiteCatalog.findById(appId)
+            var remote = remoteCache[appId]
+            if (remote == null) {
+                val installed = inspector.inspect(spec, currentSettings.channelPreference)
+                val fetched = releaseClient.fetchLatestRelease(
+                    appSpec = spec,
+                    channelPreference = currentSettings.channelPreference,
+                    installedIsDebug = installed?.isDebugVariant,
+                    githubToken = currentSettings.githubToken
+                )
+                remote = fetched.getOrElse { err ->
+                    val msg = if (err is NoReleasePublishedException) {
+                        noReleaseApps.add(appId)
+                        appContext.getString(R.string.status_no_release_yet)
+                    } else {
+                        err.message ?: appContext.getString(R.string.err_fetch_failed)
+                    }
+                    updateAppInstallState(appId, InstallProgressState.Failed(msg))
+                    return
+                }
+                remoteCache[appId] = remote
+                noReleaseApps.remove(appId)
+                prefs.saveCachedRelease(remote)
+            }
+
+            updateAppInstallState(appId, InstallProgressState.Downloading(0f, 0L, remote.apkSizeBytes))
+            val targetFile = File(appContext.cacheDir, "apks/${spec.id.key}-${remote.tag}.apk")
+            val downloadResult = releaseClient.downloadApk(
+                urlString = remote.apkUrl,
+                targetFile = targetFile,
+                expectedSha256 = remote.sha256,
+                fallbackTotalBytes = remote.apkSizeBytes
+            ) { progress, downloaded, total ->
+                updateAppInstallState(
+                    appId,
+                    InstallProgressState.Downloading(progress, downloaded, total)
+                )
+            }
+
+            val downloaded = downloadResult.getOrElse { err ->
+                val msg = err.message ?: appContext.getString(R.string.err_download_failed)
+                prefs.appendActivity(appId, "${spec.displayName}: $msg", isError = true)
+                updateAppInstallState(appId, InstallProgressState.Failed(msg))
+                return
+            }
+
+            updateAppInstallState(appId, InstallProgressState.Verifying)
+            updateAppInstallState(appId, InstallProgressState.Installing)
+
+            val completionWaiter = if (awaitCompletion) {
+                CompletableDeferred<InstallSessionEvent>().also { deferred ->
+                    pendingInstallCompletions.put(appId, deferred)?.cancel()
+                }
+            } else {
+                null
+            }
+
+            val commitResult = installManager.commitApkInstall(
+                appId = appId,
+                apkFile = downloaded.file,
+                expectedPackageId = remote.applicationId,
+                apkSha256 = downloaded.sha256,
+                commitSha = remote.commitSha,
+                fallbackVersionCode = remote.versionCode ?: 0L,
+                isBackground = false
             )
+            handleCommitResult(appId, commitResult)
+
+            if (completionWaiter != null) {
+                if (commitResult.getOrNull() is InstallCommitOutcome.Committed) {
+                    try {
+                        withTimeoutOrNull(BATCH_INSTALL_TIMEOUT_MS) {
+                            completionWaiter.await()
+                        }
+                    } finally {
+                        pendingInstallCompletions.remove(appId, completionWaiter)
+                    }
+                } else {
+                    pendingInstallCompletions.remove(appId, completionWaiter)
+                    completionWaiter.cancel()
+                }
+            }
+        } finally {
+            inProgressApps.remove(appId)
         }
-
-        val downloaded = downloadResult.getOrElse { err ->
-            val msg = err.message ?: appContext.getString(R.string.err_download_failed)
-            prefs.appendActivity(appId, "${spec.displayName}: $msg", isError = true)
-            updateAppInstallState(appId, InstallProgressState.Failed(msg))
-            return
-        }
-
-        updateAppInstallState(appId, InstallProgressState.Verifying)
-        updateAppInstallState(appId, InstallProgressState.Installing)
-
-        val commitResult = installManager.commitApkInstall(
-            appId = appId,
-            apkFile = downloaded.file,
-            expectedPackageId = remote.applicationId,
-            apkSha256 = downloaded.sha256,
-            commitSha = remote.commitSha,
-            fallbackVersionCode = remote.versionCode ?: 0L,
-            isBackground = false
-        )
-        handleCommitResult(appId, commitResult)
     }
 
     private suspend fun handleCommitResult(
@@ -432,12 +511,13 @@ class HubViewModel(
 
         val models = SuiteCatalog.allApps.map { spec ->
             val installed = inspector.inspect(spec, currentSettings.channelPreference)
-            val remote = synchronized(remoteCache) { remoteCache[spec.id] }
+            val remote = remoteCache[spec.id]
             val evaluation = UpdateEvaluator.evaluate(
                 installed = installed,
                 remote = remote,
                 trackedInstall = trackedCache[spec.id],
-                detectSameVersionRebuilds = currentSettings.detectSameVersionRebuilds
+                detectSameVersionRebuilds = currentSettings.detectSameVersionRebuilds,
+                noReleasePublished = spec.id in noReleaseApps
             )
             val prev = existingById[spec.id]
             SuiteAppUiModel(
@@ -467,6 +547,13 @@ class HubViewModel(
                 }
             )
         }
+    }
+
+    override fun onCleared() {
+        pendingInstallCompletions.values.forEach { it.cancel() }
+        pendingInstallCompletions.clear()
+        _effects.close()
+        super.onCleared()
     }
 
     class Factory(

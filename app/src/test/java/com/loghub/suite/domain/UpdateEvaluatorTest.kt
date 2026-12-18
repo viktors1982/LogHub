@@ -5,8 +5,14 @@ import com.loghub.suite.data.model.BuildChannelPreference
 import com.loghub.suite.data.model.InstalledPackageState
 import com.loghub.suite.data.model.ReleaseMetadataSource
 import com.loghub.suite.data.model.RemoteReleaseInfo
+import com.loghub.suite.data.model.SuiteAppId
+import com.loghub.suite.data.model.SuiteAppUiModel
+import com.loghub.suite.data.model.SuiteCategory
 import com.loghub.suite.data.model.TrackedInstallRecord
+import com.loghub.suite.data.model.UpdateEvaluation
 import com.loghub.suite.data.model.UpdateStatus
+import com.loghub.suite.ui.SuiteFilter
+import com.loghub.suite.ui.filterSuiteApps
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -238,6 +244,238 @@ class UpdateEvaluatorTest {
         assertEquals(1L, parsed.versionCode)
         assertFalse(parsed.isDebugApk)
         assertEquals("https://github.com/viktors1982/VitalLog/releases/latest/download/update.json", SuiteCatalog.vitalLog.updateJsonUrl)
+    }
+
+    @Test
+    fun parseGitHubApiReleaseAutoPrefersDebugWhenDebugInstalledAndReleaseOtherwise() {
+        val dualAssetApiJson = """
+            {
+              "tag_name": "v3.2.0",
+              "body": "## VoltLog v3.2.0 (build 8)",
+              "assets": [
+                {
+                  "name": "VoltLog-v3.2.0-release.apk",
+                  "size": 7500000,
+                  "browser_download_url": "https://github.com/viktors1982/VoltLog/releases/download/v3.2.0/VoltLog-v3.2.0-release.apk"
+                },
+                {
+                  "name": "VoltLog-v3.2.0-debug.apk",
+                  "size": 21000000,
+                  "browser_download_url": "https://github.com/viktors1982/VoltLog/releases/download/v3.2.0/VoltLog-v3.2.0-debug.apk"
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val forDebugInstalled = UpdateEvaluator.parseGitHubApiRelease(
+            appSpec = SuiteCatalog.voltLog,
+            rawJson = dualAssetApiJson,
+            channelPreference = BuildChannelPreference.AUTO,
+            installedIsDebug = true
+        )
+        assertNotNull(forDebugInstalled)
+        assertEquals("debug", forDebugInstalled!!.buildType)
+        assertEquals("com.voltlog.battery.debug", forDebugInstalled.applicationId)
+        assertTrue(forDebugInstalled.isDebugApk)
+
+        val forReleaseInstalled = UpdateEvaluator.parseGitHubApiRelease(
+            appSpec = SuiteCatalog.voltLog,
+            rawJson = dualAssetApiJson,
+            channelPreference = BuildChannelPreference.AUTO,
+            installedIsDebug = false
+        )
+        assertNotNull(forReleaseInstalled)
+        assertEquals("release", forReleaseInstalled!!.buildType)
+        assertEquals("com.voltlog.battery", forReleaseInstalled.applicationId)
+        assertFalse(forReleaseInstalled.isDebugApk)
+
+        val forNotInstalled = UpdateEvaluator.parseGitHubApiRelease(
+            appSpec = SuiteCatalog.voltLog,
+            rawJson = dualAssetApiJson,
+            channelPreference = BuildChannelPreference.AUTO,
+            installedIsDebug = null
+        )
+        assertNotNull(forNotInstalled)
+        assertEquals("release", forNotInstalled!!.buildType)
+        assertEquals("com.voltlog.battery", forNotInstalled.applicationId)
+    }
+
+    @Test
+    fun parseGitHubApiReleaseAutoFallsBackToReleaseWhenOnlyReleaseExistsForDebugInstall() {
+        val releaseOnlyApiJson = """
+            {
+              "tag_name": "v1.0.0",
+              "body": "## MacroLog v1.0.0 (build 1)",
+              "assets": [
+                {
+                  "name": "MacroLog-v1.0.0-release.apk",
+                  "size": 5200000,
+                  "browser_download_url": "https://github.com/viktors1982/MacroLog/releases/download/v1.0.0/MacroLog-v1.0.0-release.apk"
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val parsed = UpdateEvaluator.parseGitHubApiRelease(
+            appSpec = SuiteCatalog.macroLog,
+            rawJson = releaseOnlyApiJson,
+            channelPreference = BuildChannelPreference.AUTO,
+            installedIsDebug = true
+        )
+        assertNotNull(parsed)
+        assertEquals("release", parsed!!.buildType)
+        assertEquals("com.macrolog.nutrition", parsed.applicationId)
+    }
+
+    @Test
+    fun evaluateReturnsNoReleaseYetWhenRepoHasNoPublishedRelease() {
+        val uninstalledEval = UpdateEvaluator.evaluate(
+            installed = null,
+            remote = null,
+            trackedInstall = null,
+            detectSameVersionRebuilds = true,
+            noReleasePublished = true
+        )
+        assertEquals(UpdateStatus.NO_RELEASE_YET, uninstalledEval.status)
+
+        val sideloadedEval = UpdateEvaluator.evaluate(
+            installed = sampleInstalled(pkg = "com.macrolog.nutrition", code = 1, name = "1.0.0"),
+            remote = null,
+            trackedInstall = null,
+            detectSameVersionRebuilds = true,
+            noReleasePublished = true
+        )
+        assertEquals(UpdateStatus.NO_RELEASE_YET, sideloadedEval.status)
+
+        // When a remote release IS present, noReleasePublished=true must not mask it
+        val releasedEval = UpdateEvaluator.evaluate(
+            installed = null,
+            remote = sampleRemote(pkg = "com.macrolog.nutrition", code = 1, name = "1.0.0"),
+            trackedInstall = null,
+            detectSameVersionRebuilds = true,
+            noReleasePublished = true
+        )
+        assertEquals(UpdateStatus.NOT_INSTALLED, releasedEval.status)
+    }
+
+    @Test
+    fun catalogIntegrityForAll11AppsAndWave2Metadata() {
+        assertEquals(11, SuiteAppId.entries.size)
+        assertEquals(11, SuiteCatalog.allApps.size)
+        assertEquals(10, SuiteCatalog.managedApps.size)
+        assertEquals(1, SuiteCatalog.allApps.count { it.isSelf })
+        assertTrue(SuiteCatalog.managedApps.none { it.isSelf })
+
+        // Uniqueness checks across all 11 apps
+        assertEquals(11, SuiteCatalog.allApps.map { it.id }.toSet().size)
+        assertEquals(11, SuiteCatalog.allApps.map { it.id.key.lowercase() }.toSet().size)
+        assertEquals(11, SuiteCatalog.allApps.map { it.displayName }.toSet().size)
+        assertEquals(11, SuiteCatalog.allApps.map { it.releasePackageId }.toSet().size)
+        assertEquals(11, SuiteCatalog.allApps.map { it.debugPackageId }.toSet().size)
+        assertEquals(11, SuiteCatalog.allApps.map { it.githubRepo }.toSet().size)
+
+        SuiteAppId.entries.forEach { id ->
+            val spec = SuiteCatalog.findById(id)
+            assertEquals(id, spec.id)
+            assertEquals("viktors1982", spec.githubOwner)
+            assertEquals("${spec.releasePackageId}.debug", spec.debugPackageId)
+            assertEquals(spec, SuiteCatalog.findByPackageId(spec.releasePackageId))
+            assertEquals(spec, SuiteCatalog.findByPackageId(spec.debugPackageId))
+        }
+
+        // Exact Wave 2 specs verification
+        assertEquals("com.macrolog.nutrition", SuiteCatalog.macroLog.releasePackageId)
+        assertEquals("MacroLog", SuiteCatalog.macroLog.githubRepo)
+        assertEquals(0xFFFB7185L, SuiteCatalog.macroLog.accentColorHex)
+        assertEquals(SuiteCategory.HEALTH_NUTRITION, SuiteCatalog.macroLog.category)
+        assertTrue(SuiteCatalog.macroLog.isZeroInternet)
+
+        assertEquals("com.ledgerlog.finance", SuiteCatalog.ledgerLog.releasePackageId)
+        assertEquals("LedgerLog", SuiteCatalog.ledgerLog.githubRepo)
+        assertEquals(0xFFF43F5EL, SuiteCatalog.ledgerLog.accentColorHex)
+        assertEquals(SuiteCategory.FINANCE_HOME, SuiteCatalog.ledgerLog.category)
+        assertTrue(SuiteCatalog.ledgerLog.isZeroInternet)
+
+        assertEquals("com.soniclog.acoustics", SuiteCatalog.sonicLog.releasePackageId)
+        assertEquals("SonicLog", SuiteCatalog.sonicLog.githubRepo)
+        assertEquals(0xFFEC4899L, SuiteCatalog.sonicLog.accentColorHex)
+        assertEquals(SuiteCategory.ACOUSTICS_SCIENCE, SuiteCatalog.sonicLog.category)
+        assertTrue(SuiteCatalog.sonicLog.isZeroInternet)
+
+        assertEquals("com.orbitlog.cosmos", SuiteCatalog.orbitLog.releasePackageId)
+        assertEquals("OrbitLog", SuiteCatalog.orbitLog.githubRepo)
+        assertEquals(0xFF818CF8L, SuiteCatalog.orbitLog.accentColorHex)
+        assertEquals(SuiteCategory.ACOUSTICS_SCIENCE, SuiteCatalog.orbitLog.category)
+        assertFalse(SuiteCatalog.orbitLog.isZeroInternet)
+
+        assertEquals("com.gridlog.energy", SuiteCatalog.gridLog.releasePackageId)
+        assertEquals("GridLog", SuiteCatalog.gridLog.githubRepo)
+        assertEquals(0xFFF97316L, SuiteCatalog.gridLog.accentColorHex)
+        assertEquals(SuiteCategory.SYSTEM_ENERGY, SuiteCatalog.gridLog.category)
+        assertFalse(SuiteCatalog.gridLog.isZeroInternet)
+
+        // Zero-internet flags across the full suite
+        val zeroInternetIds = SuiteCatalog.allApps.filter { it.isZeroInternet }.map { it.id }.toSet()
+        assertEquals(
+            setOf(
+                SuiteAppId.VOLTLOG,
+                SuiteAppId.VITALLOG,
+                SuiteAppId.MACROLOG,
+                SuiteAppId.LEDGERLOG,
+                SuiteAppId.SONICLOG
+            ),
+            zeroInternetIds
+        )
+    }
+
+    @Test
+    fun filterSuiteAppsPartitionsUpdatesInstalledAndAvailableAccurately() {
+        val models = listOf(
+            SuiteAppUiModel(
+                spec = SuiteCatalog.voltLog,
+                installed = sampleInstalled("com.voltlog.battery", 5, "2.0.0"),
+                remote = sampleRemote("com.voltlog.battery", 6, "2.1.0"),
+                evaluation = UpdateEvaluation(UpdateStatus.UPDATE_AVAILABLE, "update")
+            ),
+            SuiteAppUiModel(
+                spec = SuiteCatalog.wiCellLog,
+                installed = sampleInstalled("com.wicelllog.analyzer", 4, "3.0.0"),
+                remote = sampleRemote("com.wicelllog.analyzer", 4, "3.0.0"),
+                evaluation = UpdateEvaluation(UpdateStatus.REBUILD_AVAILABLE, "rebuild")
+            ),
+            SuiteAppUiModel(
+                spec = SuiteCatalog.vitalLog,
+                installed = sampleInstalled("com.vitallog.health", 1, "1.0.0"),
+                remote = sampleRemote("com.vitallog.health", 1, "1.0.0"),
+                evaluation = UpdateEvaluation(UpdateStatus.UP_TO_DATE, "up to date")
+            ),
+            SuiteAppUiModel(
+                spec = SuiteCatalog.macroLog,
+                installed = null,
+                remote = null,
+                evaluation = UpdateEvaluation(UpdateStatus.NO_RELEASE_YET, "coming soon")
+            ),
+            SuiteAppUiModel(
+                spec = SuiteCatalog.gridLog,
+                installed = null,
+                remote = sampleRemote("com.gridlog.energy", 1, "1.0.0"),
+                evaluation = UpdateEvaluation(UpdateStatus.NOT_INSTALLED, "available")
+            )
+        )
+
+        assertEquals(5, filterSuiteApps(models, SuiteFilter.ALL).size)
+        assertEquals(
+            listOf(SuiteAppId.VOLTLOG, SuiteAppId.WICELLLOG),
+            filterSuiteApps(models, SuiteFilter.UPDATES).map { it.spec.id }
+        )
+        assertEquals(
+            listOf(SuiteAppId.VOLTLOG, SuiteAppId.WICELLLOG, SuiteAppId.VITALLOG),
+            filterSuiteApps(models, SuiteFilter.INSTALLED).map { it.spec.id }
+        )
+        assertEquals(
+            listOf(SuiteAppId.MACROLOG, SuiteAppId.GRIDLOG),
+            filterSuiteApps(models, SuiteFilter.AVAILABLE).map { it.spec.id }
+        )
     }
 
     private fun sampleInstalled(

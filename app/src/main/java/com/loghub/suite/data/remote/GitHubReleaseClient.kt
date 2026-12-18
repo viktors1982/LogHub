@@ -5,6 +5,7 @@ import com.loghub.suite.data.model.BuildChannelPreference
 import com.loghub.suite.data.model.RemoteReleaseInfo
 import com.loghub.suite.data.model.SuiteAppSpec
 import com.loghub.suite.domain.UpdateEvaluator
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -22,7 +23,21 @@ data class DownloadedApkResult(
     val sizeBytes: Long
 )
 
-class GitHubReleaseClient {
+class HttpStatusException(
+    val statusCode: Int,
+    val url: String,
+    message: String = "HTTP $statusCode for $url"
+) : IOException(message)
+
+class NoReleasePublishedException(
+    val appName: String
+) : IOException("No release published yet for $appName")
+
+class GitHubReleaseClient internal constructor(
+    private val customTextFetcher: ((urlString: String, accept: String, githubToken: String) -> String)?
+) {
+
+    constructor() : this(customTextFetcher = null)
 
     private companion object {
         const val CONNECT_TIMEOUT_MS = 12_000
@@ -41,34 +56,57 @@ class GitHubReleaseClient {
         runCatching {
             // 1. Primary path: direct update.json asset (no GitHub REST API rate limit!)
             val updateJsonResult = runCatching {
-                val jsonText = fetchText(
+                val jsonText = performTextFetch(
                     urlString = appSpec.updateJsonUrl,
                     accept = "application/json",
                     githubToken = ""
                 )
                 UpdateEvaluator.parseUpdateJson(appSpec, jsonText)
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
             }
             val parsedDirect = updateJsonResult.getOrNull()
-            if (parsedDirect != null && matchesPreferredChannel(parsedDirect, channelPreference)) {
+            if (parsedDirect != null &&
+                (channelPreference == BuildChannelPreference.AUTO ||
+                    matchesPreferredChannel(parsedDirect, channelPreference))
+            ) {
                 return@runCatching parsedDirect
             }
 
             // 2. Fallback path: GitHub Releases API (supports repos before update.json is published
-            //    or selecting an alternate debug/release asset if both exist in a release)
-            val apiText = fetchText(
-                urlString = appSpec.latestReleaseApiUrl,
-                accept = "application/vnd.github+json",
-                githubToken = githubToken
-            )
-            val apiParsed = UpdateEvaluator.parseGitHubApiRelease(
-                appSpec = appSpec,
-                rawJson = apiText,
-                channelPreference = channelPreference,
-                installedIsDebug = installedIsDebug
-            )
-            apiParsed ?: parsedDirect ?: throw IOException(
+            //    or selecting an explicit debug/release channel asset when both exist in a release)
+            val apiResult = runCatching {
+                val apiText = performTextFetch(
+                    urlString = appSpec.latestReleaseApiUrl,
+                    accept = "application/vnd.github+json",
+                    githubToken = githubToken
+                )
+                UpdateEvaluator.parseGitHubApiRelease(
+                    appSpec = appSpec,
+                    rawJson = apiText,
+                    channelPreference = channelPreference,
+                    installedIsDebug = installedIsDebug
+                )
+            }.onFailure { err ->
+                if (err is CancellationException) throw err
+            }
+
+            val apiFailure = apiResult.exceptionOrNull()
+            if (apiFailure != null) {
+                if (parsedDirect != null) {
+                    return@runCatching parsedDirect
+                }
+                if (apiFailure is HttpStatusException && apiFailure.statusCode == 404) {
+                    throw NoReleasePublishedException(appSpec.displayName)
+                }
+                throw apiFailure
+            }
+
+            apiResult.getOrNull() ?: parsedDirect ?: throw IOException(
                 "No installable APK found in latest GitHub Release for ${appSpec.displayName}"
             )
+        }.onFailure { err ->
+            if (err is CancellationException) throw err
         }
     }
 
@@ -168,8 +206,17 @@ class GitHubReleaseClient {
             } finally {
                 conn.disconnect()
             }
+        }.onFailure { err ->
+            if (err is CancellationException) throw err
         }
     }
+
+    private fun performTextFetch(
+        urlString: String,
+        accept: String,
+        githubToken: String
+    ): String = customTextFetcher?.invoke(urlString, accept, githubToken)
+        ?: fetchText(urlString, accept, githubToken)
 
     private fun fetchText(
         urlString: String,
@@ -180,10 +227,14 @@ class GitHubReleaseClient {
         try {
             val code = conn.responseCode
             if (code == 403 && conn.getHeaderField("X-RateLimit-Remaining") == "0") {
-                throw IOException("GitHub API rate limit exceeded (HTTP 403). Add an optional token in Settings or publish update.json.")
+                throw HttpStatusException(
+                    statusCode = 403,
+                    url = urlString,
+                    message = "GitHub API rate limit exceeded (HTTP 403). Add an optional token in Settings or publish update.json."
+                )
             }
             if (code !in 200..299) {
-                throw IOException("HTTP $code for $urlString")
+                throw HttpStatusException(code, urlString)
             }
             return conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         } finally {

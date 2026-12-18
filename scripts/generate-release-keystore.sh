@@ -2,7 +2,8 @@
 set -euo pipefail
 
 # Generates a single permanent Android Release Keystore for the entire Log Suite
-# (VoltLog, WiCellLog, VektorLog, FlightLog, VitalLog, LogHub) and prints the 4 GitHub Secrets values.
+# (VoltLog, WiCellLog, VektorLog, FlightLog, VitalLog, MacroLog, LedgerLog, SonicLog, OrbitLog, GridLog, LogHub)
+# and prints the 4 GitHub Secrets values.
 #
 # KEEP THE GENERATED .jks FILE SAFE AND NEVER COMMIT IT TO GIT!
 
@@ -62,15 +63,15 @@ cat <<EOF
 Keystore created at: ${OUT_FILE}
 Back up this file in a password manager / encrypted backup!
 
-Add these 4 GitHub Actions Secrets to ALL 6 repos
-(VoltLog, WiCellLog, VektorLog, FlightLog, VitalLog, LogHub):
+Add these 4 GitHub Actions Secrets to ALL 11 repos
+(VoltLog, WiCellLog, VektorLog, FlightLog, VitalLog, MacroLog, LedgerLog, SonicLog, OrbitLog, GridLog, LogHub):
   - RELEASE_KEYSTORE_BASE64 = (base64 output below)
   - RELEASE_STORE_PASSWORD  = <your store password>
   - RELEASE_KEY_ALIAS       = ${ALIAS}
   - RELEASE_KEY_PASSWORD    = <your key password>
 
 Or run with GitHub CLI (gh):
-  for repo in VoltLog WiCellLog VektorLog FlightLog VitalLog LogHub; do
+  for repo in VoltLog WiCellLog VektorLog FlightLog VitalLog MacroLog LedgerLog SonicLog OrbitLog GridLog LogHub; do
     gh secret set RELEASE_KEYSTORE_BASE64 -R viktors1982/\$repo --body "<BASE64>"
     gh secret set RELEASE_STORE_PASSWORD  -R viktors1982/\$repo --body "<PASSWORD>"
     gh secret set RELEASE_KEY_ALIAS       -R viktors1982/\$repo --body "${ALIAS}"

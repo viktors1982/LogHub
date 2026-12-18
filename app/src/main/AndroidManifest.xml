@@ -28,6 +28,16 @@
         <package android:name="com.flightlog.aviation.debug" />
         <package android:name="com.vitallog.health" />
         <package android:name="com.vitallog.health.debug" />
+        <package android:name="com.macrolog.nutrition" />
+        <package android:name="com.macrolog.nutrition.debug" />
+        <package android:name="com.ledgerlog.finance" />
+        <package android:name="com.ledgerlog.finance.debug" />
+        <package android:name="com.soniclog.acoustics" />
+        <package android:name="com.soniclog.acoustics.debug" />
+        <package android:name="com.orbitlog.cosmos" />
+        <package android:name="com.orbitlog.cosmos.debug" />
+        <package android:name="com.gridlog.energy" />
+        <package android:name="com.gridlog.energy.debug" />
         <package android:name="com.loghub.suite" />
         <package android:name="com.loghub.suite.debug" />
     </queries>
@@ -56,7 +66,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Public intent contract so VoltLog, WiCellLog, and VektorLog can trigger update checks -->
+            <!-- Public intent contract so Log Suite apps can trigger update checks -->
             <intent-filter>
                 <action android:name="com.loghub.suite.ACTION_CHECK_UPDATES" />
                 <category android:name="android.intent.category.DEFAULT" />

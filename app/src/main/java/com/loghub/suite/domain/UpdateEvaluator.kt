@@ -148,10 +148,10 @@ object UpdateEvaluator {
             BuildChannelPreference.RELEASE -> releaseApk ?: apkAssets.first()
             BuildChannelPreference.DEBUG -> debugApk ?: apkAssets.first()
             BuildChannelPreference.AUTO -> {
-                when (installedIsDebug) {
-                    false -> releaseApk ?: debugApk ?: apkAssets.first()
-                    true -> releaseApk ?: debugApk ?: apkAssets.first()
-                    null -> releaseApk ?: debugApk ?: apkAssets.first()
+                if (installedIsDebug == true) {
+                    debugApk ?: releaseApk ?: apkAssets.first()
+                } else {
+                    releaseApk ?: debugApk ?: apkAssets.first()
                 }
             }
         }
@@ -196,9 +196,16 @@ object UpdateEvaluator {
         installed: InstalledPackageState?,
         remote: RemoteReleaseInfo?,
         trackedInstall: TrackedInstallRecord?,
-        detectSameVersionRebuilds: Boolean
+        detectSameVersionRebuilds: Boolean,
+        noReleasePublished: Boolean = false
     ): UpdateEvaluation {
         if (remote == null) {
+            if (noReleasePublished) {
+                return UpdateEvaluation(
+                    UpdateStatus.NO_RELEASE_YET,
+                    "No GitHub release published yet"
+                )
+            }
             return if (installed == null) {
                 UpdateEvaluation(UpdateStatus.NOT_INSTALLED, "Not installed")
             } else {

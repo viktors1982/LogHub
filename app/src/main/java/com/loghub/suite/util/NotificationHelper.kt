@@ -21,8 +21,13 @@ object NotificationHelper {
     private const val CHANNEL_UPDATES = "loghub_updates"
     private const val CHANNEL_SILENT = "loghub_silent_results"
 
+    private const val GROUP_CONFIRM = "com.loghub.suite.GROUP_INSTALL_CONFIRM"
+    private const val GROUP_SILENT = "com.loghub.suite.GROUP_SILENT_UPDATES"
+
     private const val NOTIF_UPDATES_SUMMARY = 4100
+    private const val NOTIF_CONFIRM_SUMMARY = 4199
     private const val NOTIF_CONFIRM_BASE = 4200
+    private const val NOTIF_SILENT_SUMMARY = 4299
     private const val NOTIF_SILENT_BASE = 4300
 
     fun ensureChannels(context: Context) {
@@ -112,9 +117,36 @@ object NotificationHelper {
             .setContentText(context.getString(R.string.notif_confirm_body))
             .setAutoCancel(true)
             .setContentIntent(pi)
+            .setGroup(GROUP_CONFIRM)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
             .build()
 
         safeNotify(context, NOTIF_CONFIRM_BASE + appSpec.id.ordinal, notification)
+
+        val openIntent = Intent(context, MainActivity::class.java).apply {
+            action = SuiteCatalog.ACTION_CHECK_UPDATES
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val summaryPi = PendingIntent.getActivity(
+            context,
+            NOTIF_CONFIRM_SUMMARY,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val summaryTitle = context.getString(R.string.notif_confirm_group_title)
+        val summaryNotification = NotificationCompat.Builder(context, CHANNEL_UPDATES)
+            .setSmallIcon(R.drawable.ic_stat_loghub)
+            .setContentTitle(summaryTitle)
+            .setContentText(context.getString(R.string.notif_confirm_group_body))
+            .setStyle(NotificationCompat.InboxStyle().setSummaryText(summaryTitle))
+            .setAutoCancel(true)
+            .setContentIntent(summaryPi)
+            .setGroup(GROUP_CONFIRM)
+            .setGroupSummary(true)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
+            .build()
+
+        safeNotify(context, NOTIF_CONFIRM_SUMMARY, summaryNotification)
     }
 
     fun postSilentUpdateSuccess(context: Context, appSpec: SuiteAppSpec) {
@@ -137,9 +169,32 @@ object NotificationHelper {
             .setContentText(context.getString(R.string.notif_silent_done_body))
             .setAutoCancel(true)
             .setContentIntent(pi)
+            .setGroup(GROUP_SILENT)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
             .build()
 
         safeNotify(context, NOTIF_SILENT_BASE + appSpec.id.ordinal, notification)
+
+        val summaryPi = PendingIntent.getActivity(
+            context,
+            NOTIF_SILENT_SUMMARY,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val summaryTitle = context.getString(R.string.notif_silent_group_title)
+        val summaryNotification = NotificationCompat.Builder(context, CHANNEL_SILENT)
+            .setSmallIcon(R.drawable.ic_stat_loghub)
+            .setContentTitle(summaryTitle)
+            .setContentText(context.getString(R.string.notif_silent_group_body))
+            .setStyle(NotificationCompat.InboxStyle().setSummaryText(summaryTitle))
+            .setAutoCancel(true)
+            .setContentIntent(summaryPi)
+            .setGroup(GROUP_SILENT)
+            .setGroupSummary(true)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
+            .build()
+
+        safeNotify(context, NOTIF_SILENT_SUMMARY, summaryNotification)
     }
 
     private fun safeNotify(

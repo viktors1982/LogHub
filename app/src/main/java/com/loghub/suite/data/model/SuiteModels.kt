@@ -27,12 +27,27 @@ enum class CheckIntervalHours(val hours: Long) {
     }
 }
 
+enum class SuiteCategory {
+    SYSTEM_ENERGY,
+    CONNECTIVITY,
+    NAVIGATION,
+    HEALTH_NUTRITION,
+    FINANCE_HOME,
+    ACOUSTICS_SCIENCE,
+    SUITE_HUB
+}
+
 enum class SuiteAppId(val key: String) {
     VOLTLOG("voltlog"),
     WICELLLOG("wicelllog"),
     VEKTORLOG("vektorlog"),
     FLIGHTLOG("flightlog"),
     VITALLOG("vitallog"),
+    MACROLOG("macrolog"),
+    LEDGERLOG("ledgerlog"),
+    SONICLOG("soniclog"),
+    ORBITLOG("orbitlog"),
+    GRIDLOG("gridlog"),
     LOGHUB("loghub");
 
     companion object {
@@ -49,6 +64,8 @@ data class SuiteAppSpec(
     val githubOwner: String,
     val githubRepo: String,
     val accentColorHex: Long,
+    val category: SuiteCategory,
+    val isZeroInternet: Boolean = false,
     val isSelf: Boolean = false
 ) {
     val updateJsonUrl: String
@@ -114,6 +131,7 @@ data class TrackedInstallRecord(
 
 enum class UpdateStatus {
     UNKNOWN,
+    NO_RELEASE_YET,
     NOT_INSTALLED,
     UP_TO_DATE,
     UPDATE_AVAILABLE,

@@ -30,7 +30,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Configure Android SDK (API 36 & Build-Tools 35.0.0)
+      - name: Configure Android SDK (API 36 & Build-Tools 36.0.0)
         shell: bash
         run: |
           set -euo pipefail
@@ -72,7 +72,7 @@ jobs:
 
           MISSING_PACKAGES=()
           [ -x "$ANDROID_HOME/platform-tools/adb" ] || MISSING_PACKAGES+=("platform-tools")
-          [ -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ] || MISSING_PACKAGES+=("build-tools;35.0.0")
+          [ -x "$ANDROID_HOME/build-tools/36.0.0/aapt2" ] || MISSING_PACKAGES+=("build-tools;36.0.0")
           [ -f "$ANDROID_HOME/platforms/android-36/android.jar" ] || MISSING_PACKAGES+=("platforms;android-36")
 
           run_sdkmanager_yes() {
@@ -176,7 +176,7 @@ jobs:
           RELEASE_NOTES=$(cat <<EOF
           ## LogHub ${TAG} (build ${VERSION_CODE:-1})
 
-          **${BUILD_NOTE}** — central updater & launcher for VoltLog, WiCellLog, VektorLog, FlightLog, and VitalLog.
+          **${BUILD_NOTE}** — central updater & launcher for the 10 Log Suite apps (VoltLog, WiCellLog, VektorLog, FlightLog, VitalLog, MacroLog, LedgerLog, SonicLog, OrbitLog, and GridLog).
 
           - Commit: \`${SHORT_SHA}\`
           - APK SHA-256: \`${SHA256}\`

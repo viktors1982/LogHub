@@ -28,11 +28,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CellTower
@@ -41,16 +43,20 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.ElectricMeter
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Flight
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.SatelliteAlt
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -112,6 +118,7 @@ import com.loghub.suite.data.model.HubSettings
 import com.loghub.suite.data.model.InstallProgressState
 import com.loghub.suite.data.model.SuiteAppId
 import com.loghub.suite.data.model.SuiteAppUiModel
+import com.loghub.suite.data.model.SuiteCategory
 import com.loghub.suite.data.model.UpdateStatus
 import com.loghub.suite.installer.InstalledAppInspector
 import com.loghub.suite.ui.theme.HubColors
@@ -126,6 +133,27 @@ private enum class HubTab {
     SUITE,
     ACTIVITY,
     SETTINGS
+}
+
+internal enum class SuiteFilter {
+    ALL,
+    UPDATES,
+    INSTALLED,
+    AVAILABLE
+}
+
+internal fun filterSuiteApps(
+    apps: List<SuiteAppUiModel>,
+    filter: SuiteFilter
+): List<SuiteAppUiModel> = when (filter) {
+    SuiteFilter.ALL -> apps
+    SuiteFilter.UPDATES -> apps.filter {
+        it.evaluation.status == UpdateStatus.UPDATE_AVAILABLE ||
+            it.evaluation.status == UpdateStatus.REBUILD_AVAILABLE ||
+            it.evaluation.status == UpdateStatus.CHANNEL_SWITCH_REQUIRED
+    }
+    SuiteFilter.INSTALLED -> apps.filter { it.installed != null }
+    SuiteFilter.AVAILABLE -> apps.filter { it.installed == null }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -330,6 +358,23 @@ private fun SuiteTabContent(
     onOpenUrl: (String) -> Unit,
     onClearHighlight: () -> Unit
 ) {
+    var selectedFilterIndex by rememberSaveable { mutableIntStateOf(0) }
+    val selectedFilter = SuiteFilter.entries[selectedFilterIndex]
+
+    LaunchedEffect(uiState.highlightedAppId) {
+        if (uiState.highlightedAppId != null) {
+            selectedFilterIndex = SuiteFilter.ALL.ordinal
+        }
+    }
+
+    val allManaged = uiState.managedApps
+    val updatesCount = remember(allManaged) { filterSuiteApps(allManaged, SuiteFilter.UPDATES).size }
+    val installedCount = remember(allManaged) { filterSuiteApps(allManaged, SuiteFilter.INSTALLED).size }
+    val availableCount = remember(allManaged) { filterSuiteApps(allManaged, SuiteFilter.AVAILABLE).size }
+    val filteredApps = remember(allManaged, selectedFilter) {
+        filterSuiteApps(allManaged, selectedFilter)
+    }
+
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
@@ -373,23 +418,92 @@ private fun SuiteTabContent(
             )
         }
 
-        items(
-            items = uiState.managedApps,
-            key = { it.spec.id.key }
-        ) { model ->
-            val isHighlighted = uiState.highlightedAppId == model.spec.id
-            SuiteAppCard(
-                model = model,
-                isHighlighted = isHighlighted,
-                onClearHighlight = onClearHighlight,
-                onOpen = { onOpenApp(model.spec.id) },
-                onInstallOrUpdate = { onInstallOrUpdate(model.spec.id) },
-                onUninstallPackage = onUninstallPackage,
-                onRetryDownloaded = { path -> onRetryDownloaded(model.spec.id, path) },
-                onLaunchConfirm = onLaunchConfirm,
-                onDismissInstallBanner = { onDismissInstallBanner(model.spec.id) },
-                onOpenUrl = onOpenUrl
-            )
+        item(key = "suite_filters") {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                items(
+                    items = SuiteFilter.entries,
+                    key = { it.name }
+                ) { filter ->
+                    val count = when (filter) {
+                        SuiteFilter.ALL -> allManaged.size
+                        SuiteFilter.UPDATES -> updatesCount
+                        SuiteFilter.INSTALLED -> installedCount
+                        SuiteFilter.AVAILABLE -> availableCount
+                    }
+                    val baseLabel = when (filter) {
+                        SuiteFilter.ALL -> stringResource(R.string.filter_all)
+                        SuiteFilter.UPDATES -> stringResource(R.string.filter_updates)
+                        SuiteFilter.INSTALLED -> stringResource(R.string.filter_installed)
+                        SuiteFilter.AVAILABLE -> stringResource(R.string.filter_available)
+                    }
+                    val chipText = if (count > 0 || filter == SuiteFilter.ALL) {
+                        "$baseLabel ($count)"
+                    } else {
+                        baseLabel
+                    }
+                    FilterChip(
+                        selected = selectedFilter == filter,
+                        onClick = { selectedFilterIndex = filter.ordinal },
+                        label = { Text(chipText) }
+                    )
+                }
+            }
+        }
+
+        if (filteredApps.isEmpty() && selectedFilter != SuiteFilter.ALL) {
+            item(key = "filter_empty") {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val emptyMsg = when (selectedFilter) {
+                            SuiteFilter.UPDATES -> stringResource(R.string.filter_empty_updates)
+                            SuiteFilter.INSTALLED -> stringResource(R.string.filter_empty_installed)
+                            SuiteFilter.AVAILABLE -> stringResource(R.string.filter_empty_available)
+                            SuiteFilter.ALL -> ""
+                        }
+                        Text(
+                            text = emptyMsg,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { selectedFilterIndex = SuiteFilter.ALL.ordinal }) {
+                            Text(stringResource(R.string.btn_show_all))
+                        }
+                    }
+                }
+            }
+        } else {
+            items(
+                items = filteredApps,
+                key = { it.spec.id.key }
+            ) { model ->
+                val isHighlighted = uiState.highlightedAppId == model.spec.id
+                SuiteAppCard(
+                    model = model,
+                    isHighlighted = isHighlighted,
+                    onClearHighlight = onClearHighlight,
+                    onOpen = { onOpenApp(model.spec.id) },
+                    onInstallOrUpdate = { onInstallOrUpdate(model.spec.id) },
+                    onUninstallPackage = onUninstallPackage,
+                    onRetryDownloaded = { path -> onRetryDownloaded(model.spec.id, path) },
+                    onLaunchConfirm = onLaunchConfirm,
+                    onDismissInstallBanner = { onDismissInstallBanner(model.spec.id) },
+                    onOpenUrl = onOpenUrl
+                )
+            }
         }
     }
 }
@@ -536,6 +650,7 @@ private fun SummaryHeroCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SuiteAppCard(
     model: SuiteAppUiModel,
@@ -592,16 +707,21 @@ private fun SuiteAppCard(
                 }
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
                             text = model.spec.displayName,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.align(Alignment.CenterVertically)
                         )
-                        StatusPill(text = statusInfo.first, color = statusInfo.second)
+                        StatusPill(
+                            text = statusInfo.first,
+                            color = statusInfo.second,
+                            modifier = Modifier.align(Alignment.CenterVertically)
+                        )
                     }
                     Text(
                         text = appDescriptionFor(model.spec.id),
@@ -610,6 +730,25 @@ private fun SuiteAppCard(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
+                    Spacer(Modifier.height(4.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = categoryLabelFor(model.spec.category),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.align(Alignment.CenterVertically)
+                        )
+                        if (model.spec.isZeroInternet) {
+                            StatusPill(
+                                text = stringResource(R.string.badge_zero_internet),
+                                color = HubColors.Emerald,
+                                modifier = Modifier.align(Alignment.CenterVertically)
+                            )
+                        }
+                    }
                 }
 
                 if (isHighlighted) {
@@ -653,11 +792,17 @@ private fun SuiteAppCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    val latestText = model.remote?.let { rel ->
-                        val codePart = rel.versionCode?.let { " (#$it)" } ?: ""
-                        val sizePart = if (rel.apkSizeBytes > 0L) " · ${formatBytes(rel.apkSizeBytes)}" else ""
-                        "${rel.tag}$codePart$sizePart"
-                    } ?: stringResource(R.string.label_none)
+                    val latestText = when {
+                        model.remote != null -> {
+                            val rel = model.remote
+                            val codePart = rel.versionCode?.let { " (#$it)" } ?: ""
+                            val sizePart = if (rel.apkSizeBytes > 0L) " · ${formatBytes(rel.apkSizeBytes)}" else ""
+                            "${rel.tag}$codePart$sizePart"
+                        }
+                        model.evaluation.status == UpdateStatus.NO_RELEASE_YET ->
+                            stringResource(R.string.label_coming_soon)
+                        else -> stringResource(R.string.label_none)
+                    }
                     Text(
                         text = latestText,
                         style = MaterialTheme.typography.bodySmall,
@@ -776,7 +921,10 @@ private fun SuiteAppCard(
                     }
                 }
 
+                val isComingSoon = model.evaluation.status == UpdateStatus.NO_RELEASE_YET && model.remote == null
+
                 val primaryLabel = when {
+                    isComingSoon && model.installed == null -> stringResource(R.string.label_coming_soon)
                     model.installed == null -> stringResource(R.string.btn_install)
                     model.evaluation.status == UpdateStatus.UPDATE_AVAILABLE ||
                         model.evaluation.status == UpdateStatus.REBUILD_AVAILABLE ||
@@ -785,10 +933,12 @@ private fun SuiteAppCard(
                     else -> stringResource(R.string.btn_reinstall)
                 }
 
-                val isEmphasized = model.installed == null ||
-                    model.evaluation.status == UpdateStatus.UPDATE_AVAILABLE ||
-                    model.evaluation.status == UpdateStatus.REBUILD_AVAILABLE ||
-                    model.evaluation.status == UpdateStatus.CHANNEL_SWITCH_REQUIRED
+                val isEmphasized = !isComingSoon && (
+                    model.installed == null ||
+                        model.evaluation.status == UpdateStatus.UPDATE_AVAILABLE ||
+                        model.evaluation.status == UpdateStatus.REBUILD_AVAILABLE ||
+                        model.evaluation.status == UpdateStatus.CHANNEL_SWITCH_REQUIRED
+                    )
 
                 if (isEmphasized) {
                     Button(
@@ -1552,8 +1702,13 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun StatusPill(text: String, color: Color) {
+private fun StatusPill(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
     Surface(
+        modifier = modifier,
         shape = RoundedCornerShape(999.dp),
         color = color.copy(alpha = 0.16f),
         border = BorderStroke(1.dp, color.copy(alpha = 0.45f))
@@ -1563,6 +1718,8 @@ private fun StatusPill(text: String, color: Color) {
             style = MaterialTheme.typography.labelSmall,
             color = color,
             fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
         )
     }
@@ -1571,6 +1728,7 @@ private fun StatusPill(text: String, color: Color) {
 @Composable
 private fun statusPillInfo(status: UpdateStatus): Pair<String, Color> = when (status) {
     UpdateStatus.NOT_INSTALLED -> stringResource(R.string.status_not_installed) to MaterialTheme.colorScheme.onSurfaceVariant
+    UpdateStatus.NO_RELEASE_YET -> stringResource(R.string.status_no_release_yet) to MaterialTheme.colorScheme.onSurfaceVariant
     UpdateStatus.UP_TO_DATE -> stringResource(R.string.status_up_to_date) to HubColors.Emerald
     UpdateStatus.UPDATE_AVAILABLE -> stringResource(R.string.status_update_available) to HubColors.Cyan
     UpdateStatus.REBUILD_AVAILABLE -> stringResource(R.string.status_rebuild_available) to HubColors.Sky
@@ -1584,6 +1742,11 @@ private fun appIconFor(id: SuiteAppId): ImageVector = when (id) {
     SuiteAppId.VEKTORLOG -> Icons.Filled.Explore
     SuiteAppId.FLIGHTLOG -> Icons.Filled.Flight
     SuiteAppId.VITALLOG -> Icons.Filled.MonitorHeart
+    SuiteAppId.MACROLOG -> Icons.Filled.Restaurant
+    SuiteAppId.LEDGERLOG -> Icons.Filled.AccountBalanceWallet
+    SuiteAppId.SONICLOG -> Icons.Filled.GraphicEq
+    SuiteAppId.ORBITLOG -> Icons.Filled.SatelliteAlt
+    SuiteAppId.GRIDLOG -> Icons.Filled.ElectricMeter
     SuiteAppId.LOGHUB -> Icons.Filled.Hub
 }
 
@@ -1594,7 +1757,23 @@ private fun appDescriptionFor(id: SuiteAppId): String = when (id) {
     SuiteAppId.VEKTORLOG -> stringResource(R.string.desc_vektorlog)
     SuiteAppId.FLIGHTLOG -> stringResource(R.string.desc_flightlog)
     SuiteAppId.VITALLOG -> stringResource(R.string.desc_vitallog)
+    SuiteAppId.MACROLOG -> stringResource(R.string.desc_macrolog)
+    SuiteAppId.LEDGERLOG -> stringResource(R.string.desc_ledgerlog)
+    SuiteAppId.SONICLOG -> stringResource(R.string.desc_soniclog)
+    SuiteAppId.ORBITLOG -> stringResource(R.string.desc_orbitlog)
+    SuiteAppId.GRIDLOG -> stringResource(R.string.desc_gridlog)
     SuiteAppId.LOGHUB -> stringResource(R.string.desc_loghub)
+}
+
+@Composable
+private fun categoryLabelFor(category: SuiteCategory): String = when (category) {
+    SuiteCategory.SYSTEM_ENERGY -> stringResource(R.string.cat_system_energy)
+    SuiteCategory.CONNECTIVITY -> stringResource(R.string.cat_connectivity)
+    SuiteCategory.NAVIGATION -> stringResource(R.string.cat_navigation)
+    SuiteCategory.HEALTH_NUTRITION -> stringResource(R.string.cat_health_nutrition)
+    SuiteCategory.FINANCE_HOME -> stringResource(R.string.cat_finance_home)
+    SuiteCategory.ACOUSTICS_SCIENCE -> stringResource(R.string.cat_acoustics_science)
+    SuiteCategory.SUITE_HUB -> stringResource(R.string.cat_suite_hub)
 }
 
 private fun buildDiagnosticsReport(uiState: HubUiState): String = buildString {
@@ -1603,11 +1782,16 @@ private fun buildDiagnosticsReport(uiState: HubUiState): String = buildString {
     appendLine("Can install packages: ${uiState.canInstallPackages}")
     appendLine()
     uiState.apps.forEach { app ->
-        appendLine("=== ${app.spec.displayName} ===")
+        appendLine("=== ${app.spec.displayName} (${app.spec.category}, zeroInternet=${app.spec.isZeroInternet}) ===")
         appendLine("Installed: ${app.installed?.packageId ?: "none"} v${app.installed?.versionName ?: "-"} (#${app.installed?.versionCode ?: 0})")
         appendLine("Installer: ${app.installed?.installerPackageName ?: "none"} | SilentReady=${app.installed?.canSilentUpdate ?: false}")
         appendLine("Cert SHA-256: ${app.installed?.signingCertSha256?.take(24) ?: "none"}")
-        appendLine("Remote: ${app.remote?.tag ?: "unchecked"} (${app.remote?.buildType ?: "-"}) code=${app.remote?.versionCode ?: "?"} src=${app.remote?.source ?: "-"}")
+        val remoteLabel = when {
+            app.remote != null -> "${app.remote.tag} (${app.remote.buildType}) code=${app.remote.versionCode ?: "?"} src=${app.remote.source}"
+            app.evaluation.status == UpdateStatus.NO_RELEASE_YET -> "no release yet"
+            else -> "unchecked"
+        }
+        appendLine("Remote: $remoteLabel")
         appendLine("Status: ${app.evaluation.status} (${app.evaluation.reason})")
         appendLine()
     }
