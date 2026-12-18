@@ -22,10 +22,28 @@ sealed interface InstallCommitOutcome {
     ) : InstallCommitOutcome
 }
 
+internal interface ApkInstaller {
+    fun pruneStaleCachedApks(
+        maxAgeMs: Long = PackageInstallManager.STALE_APK_MAX_AGE_MS,
+        excludeFile: File? = null
+    ): Int
+
+    suspend fun commitApkInstall(
+        appId: SuiteAppId,
+        apkFile: File,
+        expectedPackageId: String,
+        apkSha256: String,
+        commitSha: String?,
+        fallbackVersionCode: Long,
+        isBackground: Boolean,
+        skipSignaturePrecheck: Boolean = false
+    ): Result<InstallCommitOutcome>
+}
+
 class PackageInstallManager(
     private val context: Context,
     private val inspector: InstalledAppInspector
-) {
+) : ApkInstaller {
 
     companion object {
         const val ACTION_INSTALL_RESULT = "com.loghub.suite.action.INSTALL_RESULT"
@@ -63,9 +81,9 @@ class PackageInstallManager(
         }
     }
 
-    fun pruneStaleCachedApks(
-        maxAgeMs: Long = STALE_APK_MAX_AGE_MS,
-        excludeFile: File? = null
+    override fun pruneStaleCachedApks(
+        maxAgeMs: Long,
+        excludeFile: File?
     ): Int = pruneStaleCachedApksIn(
         dir = File(context.cacheDir, "apks"),
         nowMs = System.currentTimeMillis(),
@@ -73,7 +91,7 @@ class PackageInstallManager(
         excludeFile = excludeFile
     )
 
-    suspend fun commitApkInstall(
+    override suspend fun commitApkInstall(
         appId: SuiteAppId,
         apkFile: File,
         expectedPackageId: String,
@@ -81,7 +99,7 @@ class PackageInstallManager(
         commitSha: String?,
         fallbackVersionCode: Long,
         isBackground: Boolean,
-        skipSignaturePrecheck: Boolean = false
+        skipSignaturePrecheck: Boolean
     ): Result<InstallCommitOutcome> = withContext(Dispatchers.IO) {
         runCatching {
             pruneStaleCachedApks(excludeFile = apkFile)

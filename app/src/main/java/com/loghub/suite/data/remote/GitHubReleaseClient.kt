@@ -14,6 +14,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.URI
 import java.net.URL
 import java.security.MessageDigest
 
@@ -26,7 +27,8 @@ data class DownloadedApkResult(
 class HttpStatusException(
     val statusCode: Int,
     val url: String,
-    message: String = "HTTP $statusCode for $url"
+    message: String = "HTTP $statusCode for $url",
+    val wasRedirected: Boolean = false
 ) : IOException(message)
 
 class NoReleasePublishedException(
@@ -34,10 +36,27 @@ class NoReleasePublishedException(
 ) : IOException("No release published yet for $appName")
 
 class GitHubReleaseClient internal constructor(
-    private val customTextFetcher: ((urlString: String, accept: String, githubToken: String) -> String)?
+    private val customLatestReleaseProbe: ((latestUrl: String) -> Boolean?)? = null,
+    private val customApkDownloader: (suspend (
+        urlString: String,
+        targetFile: File,
+        expectedSha256: String?,
+        fallbackTotalBytes: Long,
+        onProgress: (progress: Float, downloadedBytes: Long, totalBytes: Long) -> Unit
+    ) -> DownloadedApkResult)? = null,
+    private val customTextFetcher: ((urlString: String, accept: String, githubToken: String) -> String)? = null
 ) {
 
-    constructor() : this(customTextFetcher = null)
+    constructor() : this(
+        customLatestReleaseProbe = null,
+        customApkDownloader = null,
+        customTextFetcher = null
+    )
+
+    private data class OpenedConnection(
+        val connection: HttpURLConnection,
+        val wasRedirected: Boolean
+    )
 
     private companion object {
         const val CONNECT_TIMEOUT_MS = 12_000
@@ -73,6 +92,21 @@ class GitHubReleaseClient internal constructor(
                 return@runCatching parsedDirect
             }
 
+            // 1b. If update.json returned an unredirected HTTP 404, verify via non-API
+            //     /releases/latest HEAD probe whether any release exists before spending
+            //     rate-limited api.github.com quota on brand-new repos.
+            val updateJsonFailure = updateJsonResult.exceptionOrNull()
+            if (parsedDirect == null &&
+                updateJsonFailure is HttpStatusException &&
+                updateJsonFailure.statusCode == 404 &&
+                !updateJsonFailure.wasRedirected
+            ) {
+                val hasPublishedRelease = probeHasPublishedRelease(appSpec)
+                if (hasPublishedRelease == false) {
+                    throw NoReleasePublishedException(appSpec.displayName)
+                }
+            }
+
             // 2. Fallback path: GitHub Releases API (supports repos before update.json is published
             //    or selecting an explicit debug/release channel asset when both exist in a release)
             val apiResult = runCatching {
@@ -102,7 +136,16 @@ class GitHubReleaseClient internal constructor(
                 throw apiFailure
             }
 
-            apiResult.getOrNull() ?: parsedDirect ?: throw IOException(
+            val apiParsed = apiResult.getOrNull()
+            if (apiParsed != null) {
+                // Keep richer update.json metadata (SHA-256, versionCode) if API didn't match the override either
+                if (parsedDirect != null && !matchesPreferredChannel(apiParsed, channelPreference)) {
+                    return@runCatching parsedDirect
+                }
+                return@runCatching apiParsed
+            }
+
+            parsedDirect ?: throw IOException(
                 "No installable APK found in latest GitHub Release for ${appSpec.displayName}"
             )
         }.onFailure { err ->
@@ -131,19 +174,36 @@ class GitHubReleaseClient internal constructor(
                 "Blocked untrusted APK download host"
             }
 
+            customApkDownloader?.let { downloader ->
+                return@runCatching downloader(
+                    urlString,
+                    targetFile,
+                    expectedSha256,
+                    fallbackTotalBytes,
+                    onProgress
+                )
+            }
+
             targetFile.parentFile?.mkdirs()
             val partFile = File(targetFile.parentFile, "${targetFile.name}.part")
             if (partFile.exists()) partFile.delete()
 
-            val conn = openConnectionFollowingRedirects(
+            val opened = openConnectionFollowingRedirects(
                 urlString = urlString,
                 accept = "application/octet-stream",
                 githubToken = ""
             )
+            val conn = opened.connection
+            var finalized = false
             try {
                 val code = conn.responseCode
                 if (code !in 200..299) {
-                    throw IOException("HTTP $code while downloading APK")
+                    throw HttpStatusException(
+                        statusCode = code,
+                        url = urlString,
+                        message = "HTTP $code while downloading APK",
+                        wasRedirected = opened.wasRedirected
+                    )
                 }
 
                 val headerLength = conn.contentLengthLong
@@ -185,7 +245,6 @@ class GitHubReleaseClient internal constructor(
 
                 val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
                 if (!expectedSha256.isNullOrBlank() && !actualSha256.equals(expectedSha256, ignoreCase = true)) {
-                    partFile.delete()
                     throw SecurityException(
                         "SHA-256 mismatch: expected ${expectedSha256.take(12)}..., got ${actualSha256.take(12)}..."
                     )
@@ -196,6 +255,7 @@ class GitHubReleaseClient internal constructor(
                     partFile.copyTo(targetFile, overwrite = true)
                     partFile.delete()
                 }
+                finalized = true
 
                 onProgress(1f, downloaded, if (totalBytes > 0L) totalBytes else downloaded)
                 DownloadedApkResult(
@@ -205,10 +265,52 @@ class GitHubReleaseClient internal constructor(
                 )
             } finally {
                 conn.disconnect()
+                if (!finalized) {
+                    runCatching { partFile.delete() }
+                }
             }
         }.onFailure { err ->
             if (err is CancellationException) throw err
         }
+    }
+
+    private fun probeHasPublishedRelease(appSpec: SuiteAppSpec): Boolean? {
+        val latestUrl = "${appSpec.releasesPageUrl}/latest"
+        customLatestReleaseProbe?.let { return it.invoke(latestUrl) }
+        if (customTextFetcher != null) return null
+
+        return runCatching {
+            val conn = (URL(latestUrl).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                connectTimeout = CONNECT_TIMEOUT_MS
+                readTimeout = READ_TIMEOUT_MS
+                requestMethod = "HEAD"
+                setRequestProperty("User-Agent", USER_AGENT)
+            }
+            try {
+                val status = conn.responseCode
+                when {
+                    status == 404 -> false
+                    status in 301..308 && status != 304 -> {
+                        val location = conn.getHeaderField("Location").orEmpty()
+                        if (location.isBlank()) {
+                            null
+                        } else {
+                            val resolved = URL(URL(latestUrl), location).toString()
+                            val path = URI(resolved).path.orEmpty().trimEnd('/')
+                            when {
+                                path.contains("/releases/tag/") -> true
+                                path.endsWith("/releases") -> false
+                                else -> null
+                            }
+                        }
+                    }
+                    else -> null
+                }
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrNull()
     }
 
     private fun performTextFetch(
@@ -223,18 +325,24 @@ class GitHubReleaseClient internal constructor(
         accept: String,
         githubToken: String
     ): String {
-        val conn = openConnectionFollowingRedirects(urlString, accept, githubToken)
+        val opened = openConnectionFollowingRedirects(urlString, accept, githubToken)
+        val conn = opened.connection
         try {
             val code = conn.responseCode
             if (code == 403 && conn.getHeaderField("X-RateLimit-Remaining") == "0") {
                 throw HttpStatusException(
                     statusCode = 403,
                     url = urlString,
-                    message = "GitHub API rate limit exceeded (HTTP 403). Add an optional token in Settings or publish update.json."
+                    message = "GitHub API rate limit exceeded (HTTP 403). Add an optional token in Settings or publish update.json.",
+                    wasRedirected = opened.wasRedirected
                 )
             }
             if (code !in 200..299) {
-                throw HttpStatusException(code, urlString)
+                throw HttpStatusException(
+                    statusCode = code,
+                    url = urlString,
+                    wasRedirected = opened.wasRedirected
+                )
             }
             return conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         } finally {
@@ -246,7 +354,7 @@ class GitHubReleaseClient internal constructor(
         urlString: String,
         accept: String,
         githubToken: String
-    ): HttpURLConnection {
+    ): OpenedConnection {
         var currentUrl = urlString
         var redirects = 0
         while (redirects <= MAX_REDIRECTS) {
@@ -257,7 +365,7 @@ class GitHubReleaseClient internal constructor(
                 requestMethod = "GET"
                 setRequestProperty("User-Agent", USER_AGENT)
                 setRequestProperty("Accept", accept)
-                if (githubToken.isNotBlank() && currentUrl.startsWith("https://api.github.com/")) {
+                if (githubToken.isNotBlank() && UpdateEvaluator.isTrustedApiUrl(currentUrl)) {
                     setRequestProperty("Authorization", "Bearer $githubToken")
                 }
             }
@@ -269,13 +377,13 @@ class GitHubReleaseClient internal constructor(
                     throw IOException("Redirect ($status) without Location header")
                 }
                 val resolved = URL(URL(currentUrl), location).toString()
-                if (!UpdateEvaluator.isTrustedDownloadUrl(resolved) && !resolved.startsWith("https://api.github.com/")) {
+                if (!UpdateEvaluator.isTrustedDownloadUrl(resolved) && !UpdateEvaluator.isTrustedApiUrl(resolved)) {
                     throw SecurityException("Blocked redirect to untrusted host")
                 }
                 currentUrl = resolved
                 redirects++
             } else {
-                return conn
+                return OpenedConnection(conn, wasRedirected = redirects > 0)
             }
         }
         throw IOException("Too many HTTP redirects")

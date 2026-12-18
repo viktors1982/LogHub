@@ -35,8 +35,29 @@ class UpdateEvaluatorTest {
     fun trustedUrlAllowsGitHubAndBlocksHttpOrForeignHosts() {
         assertTrue(UpdateEvaluator.isTrustedDownloadUrl("https://github.com/viktors1982/VoltLog/releases/download/v3.0.0/VoltLog-v3.0.0-release.apk"))
         assertTrue(UpdateEvaluator.isTrustedDownloadUrl("https://objects.githubusercontent.com/github-production-release-asset/foo.apk"))
+        assertTrue(UpdateEvaluator.isTrustedDownloadUrl("https://release-assets.githubusercontent.com/abc/app.apk"))
         assertFalse(UpdateEvaluator.isTrustedDownloadUrl("http://github.com/viktors1982/VoltLog/releases/download/v3.0.0/a.apk"))
         assertFalse(UpdateEvaluator.isTrustedDownloadUrl("https://evil.example.com/VoltLog.apk"))
+        // Spoofing vectors: query/fragment/userinfo/bare leading dot/suffix-hijack
+        assertFalse(UpdateEvaluator.isTrustedDownloadUrl("https://evil.com?.githubusercontent.com"))
+        assertFalse(UpdateEvaluator.isTrustedDownloadUrl("https://evil.com#.githubusercontent.com"))
+        assertFalse(UpdateEvaluator.isTrustedDownloadUrl("https://github.com@evil.com/VoltLog.apk"))
+        assertFalse(UpdateEvaluator.isTrustedDownloadUrl("https://evil.com@github.com/VoltLog.apk"))
+        assertFalse(UpdateEvaluator.isTrustedDownloadUrl("https://.githubusercontent.com/VoltLog.apk"))
+        assertFalse(UpdateEvaluator.isTrustedDownloadUrl("https://objects.githubusercontent.com.evil.com/VoltLog.apk"))
+
+        assertTrue(UpdateEvaluator.isTrustedApiUrl("https://api.github.com/repos/viktors1982/VoltLog/releases/latest"))
+        assertFalse(UpdateEvaluator.isTrustedApiUrl("http://api.github.com/repos/viktors1982/VoltLog/releases/latest"))
+        assertFalse(UpdateEvaluator.isTrustedApiUrl("https://api.github.com@evil.com/repos/viktors1982/VoltLog/releases/latest"))
+        assertFalse(UpdateEvaluator.isTrustedApiUrl("https://evil.com/api.github.com"))
+    }
+
+    @Test
+    fun sanitizeFileNameSegmentPreventsTraversalAndSlashes() {
+        assertEquals("v1.3.0", UpdateEvaluator.sanitizeFileNameSegment("v1.3.0"))
+        assertEquals("android_v1.3.0", UpdateEvaluator.sanitizeFileNameSegment("android/v1.3.0"))
+        assertEquals(".._.._evil", UpdateEvaluator.sanitizeFileNameSegment("../../evil"))
+        assertEquals("latest", UpdateEvaluator.sanitizeFileNameSegment("///"))
     }
 
     @Test

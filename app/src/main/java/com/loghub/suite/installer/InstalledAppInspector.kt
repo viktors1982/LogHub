@@ -20,11 +20,20 @@ data class ApkArchiveInspection(
     val signingCertSha256: String?
 )
 
-class InstalledAppInspector(private val context: Context) {
+internal interface AppPackageInspector {
+    fun canRequestPackageInstalls(): Boolean
+    fun inspect(
+        spec: SuiteAppSpec,
+        channelPreference: BuildChannelPreference = BuildChannelPreference.AUTO
+    ): InstalledPackageState?
+    fun launchApp(packageId: String): Boolean
+}
+
+class InstalledAppInspector(private val context: Context) : AppPackageInspector {
 
     private val pm: PackageManager = context.packageManager
 
-    fun canRequestPackageInstalls(): Boolean = pm.canRequestPackageInstalls()
+    override fun canRequestPackageInstalls(): Boolean = pm.canRequestPackageInstalls()
 
     fun buildUnknownSourcesSettingsIntent(): Intent =
         Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
@@ -32,9 +41,9 @@ class InstalledAppInspector(private val context: Context) {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
 
-    fun inspect(
+    override fun inspect(
         spec: SuiteAppSpec,
-        channelPreference: BuildChannelPreference = BuildChannelPreference.AUTO
+        channelPreference: BuildChannelPreference
     ): InstalledPackageState? {
         if (spec.isSelf) {
             return inspectPackage(
@@ -110,7 +119,7 @@ class InstalledAppInspector(private val context: Context) {
         )
     }
 
-    fun launchApp(packageId: String): Boolean {
+    override fun launchApp(packageId: String): Boolean {
         val intent = pm.getLaunchIntentForPackage(packageId) ?: return false
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return runCatching {

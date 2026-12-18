@@ -64,11 +64,21 @@ class InstallResultReceiver : BroadcastReceiver() {
                             )
                         )
                     }
+                } else {
+                    InstallEventBus.emit(
+                        InstallSessionEvent.Failed(
+                            appId = appId,
+                            statusCode = status,
+                            message = context.getString(R.string.install_err_generic),
+                            isBackground = isBackground
+                        )
+                    )
                 }
             }
 
             PackageInstaller.STATUS_SUCCESS -> {
                 cleanupApk(apkPath)
+                NotificationHelper.cancelInstallConfirmation(context, appSpec)
                 val pendingResult = goAsync()
                 val app = context.applicationContext as? LogHubApp
                 CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
@@ -112,6 +122,7 @@ class InstallResultReceiver : BroadcastReceiver() {
 
             else -> {
                 cleanupApk(apkPath)
+                NotificationHelper.cancelInstallConfirmation(context, appSpec)
                 val friendlyMessage = mapFailureMessage(context, status, rawMessage)
                 val pendingResult = goAsync()
                 val app = context.applicationContext as? LogHubApp

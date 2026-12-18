@@ -10,6 +10,7 @@ import com.loghub.suite.data.model.UpdateEvaluation
 import com.loghub.suite.data.model.UpdateStatus
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.URI
 import java.time.Instant
 
 data class SemVer(
@@ -55,11 +56,28 @@ object UpdateEvaluator {
 
     fun isTrustedDownloadUrl(url: String): Boolean {
         val trimmed = url.trim()
-        if (!trimmed.startsWith("https://", ignoreCase = true)) return false
-        val withoutScheme = trimmed.substringAfter("://")
-        val host = withoutScheme.substringBefore('/').substringBefore(':').lowercase()
-        return host in ALLOWED_APK_HOSTS || host.endsWith(".githubusercontent.com")
+        val uri = runCatching { URI(trimmed) }.getOrNull() ?: return false
+        if (!uri.scheme.equals("https", ignoreCase = true)) return false
+        if (uri.rawUserInfo != null) return false
+        val host = uri.host?.lowercase()?.takeIf { it.isNotBlank() } ?: return false
+        return host in ALLOWED_APK_HOSTS ||
+            (host.length > ".githubusercontent.com".length && host.endsWith(".githubusercontent.com"))
     }
+
+    fun isTrustedApiUrl(url: String): Boolean {
+        val trimmed = url.trim()
+        val uri = runCatching { URI(trimmed) }.getOrNull() ?: return false
+        if (!uri.scheme.equals("https", ignoreCase = true)) return false
+        if (uri.rawUserInfo != null) return false
+        val host = uri.host?.lowercase() ?: return false
+        return host == "api.github.com"
+    }
+
+    fun sanitizeFileNameSegment(raw: String): String =
+        raw.trim()
+            .replace(Regex("""[^A-Za-z0-9._-]"""), "_")
+            .trim('_')
+            .ifEmpty { "latest" }
 
     fun parseIsoToEpochMs(iso: String?): Long? {
         if (iso.isNullOrBlank()) return null
@@ -138,7 +156,8 @@ object UpdateEvaluator {
         if (apkAssets.isEmpty()) return null
 
         val releaseApk = apkAssets.firstOrNull {
-            it.optString("name").contains("release", ignoreCase = true)
+            val name = it.optString("name")
+            name.contains("release", ignoreCase = true) && !name.contains("debug", ignoreCase = true)
         }
         val debugApk = apkAssets.firstOrNull {
             it.optString("name").contains("debug", ignoreCase = true)
@@ -266,11 +285,10 @@ object UpdateEvaluator {
 
         // Same version: optionally detect CI hotfix rebuilds (different sha256/commit or newer publish timestamp)
         if (detectSameVersionRebuilds) {
-            val trackedMatchesPackage = trackedInstall != null &&
+            if (trackedInstall != null &&
                 trackedInstall.packageId == installed.packageId &&
                 trackedInstall.versionCode == installed.versionCode
-
-            if (trackedMatchesPackage && trackedInstall != null) {
+            ) {
                 val remoteSha = remote.sha256
                 val trackedSha = trackedInstall.sha256
                 if (remoteSha != null && trackedSha != null && !remoteSha.equals(trackedSha, ignoreCase = true)) {

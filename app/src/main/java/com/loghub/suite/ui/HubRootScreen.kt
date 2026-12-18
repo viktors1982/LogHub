@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -125,6 +126,7 @@ import com.loghub.suite.ui.theme.HubColors
 import com.loghub.suite.util.AppLanguage
 import com.loghub.suite.util.AppLocaleManager
 import com.loghub.suite.util.NotificationHelper
+import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -188,12 +190,14 @@ fun HubRootScreen(
                         effect.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         context.startActivity(effect.intent)
                     }.onFailure { err ->
-                        snackbarHostState.showSnackbar(err.message ?: "Failed to open installer")
+                        val msg = err.message ?: "Failed to open installer"
+                        viewModel.onConfirmationLaunchFailed(effect.appId, msg)
+                        launch { snackbarHostState.showSnackbar(msg) }
                     }
                 }
 
                 is HubUiEffect.ShowMessage -> {
-                    snackbarHostState.showSnackbar(effect.message)
+                    launch { snackbarHostState.showSnackbar(effect.message) }
                 }
             }
         }
@@ -1385,10 +1389,10 @@ private fun ActivityTabContent(
                 )
             }
         } else {
-            items(
+            itemsIndexed(
                 items = activityLog,
-                key = { "${it.timestampMs}_${it.appId.key}_${it.summary.hashCode()}" }
-            ) { entry ->
+                key = { idx, entry -> "${idx}_${entry.timestampMs}_${entry.appId.key}" }
+            ) { _, entry ->
                 Card(
                     shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)

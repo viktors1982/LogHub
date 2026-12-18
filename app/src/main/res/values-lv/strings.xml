@@ -14,7 +14,7 @@
     <string name="desc_vektorlog">Bezsaistes taktiskais GPS un GNSS reģistrators</string>
     <string name="desc_flightlog">Bezsaistes lidojumu kabīne, 3D planētas globuss un lidojumu pase</string>
     <string name="desc_vitallog">Bezsaistes biometrija, HRV atjaunošanās un šifrēts medicīnas seifs</string>
-    <string name="desc_macrolog">Bezsaistes uztura, makroelementu un pārtikas dienasgrāmata</string>
+    <string name="desc_macrolog">Bezsaistes uztura, makroelementu un svītrkodu pārtikas dienasgrāmata</string>
     <string name="desc_ledgerlog">Bezsaistes personīgās finanses, budžeti un šifrēta izdevumu virsgrāmata</string>
     <string name="desc_soniclog">Bezsaistes SPL skaņas mērītājs, FFT spektrs un akustikas analizators</string>
     <string name="desc_orbitlog">Satelītu pārlidojumu, debesu kartes un kosmosa laikapstākļu observatorija</string>
@@ -119,6 +119,7 @@
     <string name="install_err_incompatible">APK nav saderīgs ar šo ierīci</string>
     <string name="install_err_invalid">Nederīgs vai bojāts APK fails</string>
     <string name="install_err_storage">Nepietiek brīvas atmiņas</string>
+    <string name="install_err_timeout">Instalēšanai iestājās noildze, gaidot Android instalētāju</string>
     <string name="install_err_generic">Instalēšana neizdevās</string>
 
     <!-- Details -->

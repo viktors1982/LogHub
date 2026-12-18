@@ -7,9 +7,15 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 
 class GitHubReleaseClientTest {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
 
     private val sampleReleaseUpdateJson = """
         {
@@ -204,5 +210,123 @@ class GitHubReleaseClientTest {
         assertFalse(err is NoReleasePublishedException)
         assertTrue(err is HttpStatusException)
         assertEquals(403, (err as HttpStatusException).statusCode)
+    }
+
+    @Test
+    fun unredirected404WithEmptyLatestProbeSkipsRateLimitedApiEntirely() = runTest {
+        val requestedUrls = mutableListOf<String>()
+        var probedUrl: String? = null
+        val client = GitHubReleaseClient(
+            customTextFetcher = { url, _, _ ->
+                requestedUrls.add(url)
+                if (url == SuiteCatalog.macroLog.updateJsonUrl) {
+                    throw HttpStatusException(404, url, wasRedirected = false)
+                }
+                throw AssertionError("api.github.com must not be called when /releases/latest confirms no releases: $url")
+            },
+            customLatestReleaseProbe = { latestUrl ->
+                probedUrl = latestUrl
+                false
+            }
+        )
+
+        val result = client.fetchLatestRelease(
+            appSpec = SuiteCatalog.macroLog,
+            channelPreference = BuildChannelPreference.AUTO,
+            installedIsDebug = null,
+            githubToken = ""
+        )
+
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull() is NoReleasePublishedException)
+        assertEquals(listOf(SuiteCatalog.macroLog.updateJsonUrl), requestedUrls)
+        assertEquals("${SuiteCatalog.macroLog.releasesPageUrl}/latest", probedUrl)
+    }
+
+    @Test
+    fun unredirected404WithExistingReleaseProbeFallsBackToApi() = runTest {
+        val requestedUrls = mutableListOf<String>()
+        val client = GitHubReleaseClient(
+            customTextFetcher = { url, _, _ ->
+                requestedUrls.add(url)
+                when (url) {
+                    SuiteCatalog.voltLog.updateJsonUrl -> throw HttpStatusException(404, url, wasRedirected = false)
+                    SuiteCatalog.voltLog.latestReleaseApiUrl -> dualAssetApiJson
+                    else -> throw HttpStatusException(404, url)
+                }
+            },
+            customLatestReleaseProbe = { true }
+        )
+
+        val result = client.fetchLatestRelease(
+            appSpec = SuiteCatalog.voltLog,
+            channelPreference = BuildChannelPreference.AUTO,
+            installedIsDebug = false,
+            githubToken = ""
+        )
+
+        assertTrue(result.isSuccess)
+        assertEquals(ReleaseMetadataSource.GITHUB_API, result.getOrThrow().source)
+        assertEquals(
+            listOf(SuiteCatalog.voltLog.updateJsonUrl, SuiteCatalog.voltLog.latestReleaseApiUrl),
+            requestedUrls
+        )
+    }
+
+    @Test
+    fun explicitChannelOverrideKeepsUpdateJsonWhenApiAlsoLacksRequestedChannel() = runTest {
+        val releaseOnlyApiJson = """
+            {
+              "tag_name": "v3.1.0",
+              "published_at": "2026-12-18T12:30:00Z",
+              "body": "Release without sha or build code",
+              "assets": [
+                {
+                  "name": "VoltLog-v3.1.0-release.apk",
+                  "size": 8421000,
+                  "browser_download_url": "https://github.com/viktors1982/VoltLog/releases/download/v3.1.0/VoltLog-v3.1.0-release.apk"
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val client = GitHubReleaseClient { url, _, _ ->
+            when (url) {
+                SuiteCatalog.voltLog.updateJsonUrl -> sampleReleaseUpdateJson
+                SuiteCatalog.voltLog.latestReleaseApiUrl -> releaseOnlyApiJson
+                else -> throw HttpStatusException(404, url)
+            }
+        }
+
+        // User asks for DEBUG, but neither update.json nor GitHub API has a debug APK:
+        // keep richer update.json (which includes sha256 + versionCode) instead of downgrading to API
+        val result = client.fetchLatestRelease(
+            appSpec = SuiteCatalog.voltLog,
+            channelPreference = BuildChannelPreference.DEBUG,
+            installedIsDebug = true,
+            githubToken = ""
+        )
+
+        assertTrue(result.isSuccess)
+        val info = result.getOrThrow()
+        assertEquals(ReleaseMetadataSource.UPDATE_JSON, info.source)
+        assertEquals(7L, info.versionCode)
+        assertEquals("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", info.sha256)
+    }
+
+    @Test
+    fun downloadApkBlocksSpoofedHostWithoutCreatingFiles() = runTest {
+        val client = GitHubReleaseClient()
+        val target = File(tempFolder.root, "apks/spoofed.apk")
+        val res = client.downloadApk(
+            urlString = "https://evil.com?.githubusercontent.com",
+            targetFile = target,
+            expectedSha256 = null,
+            fallbackTotalBytes = 100L
+        ) { _, _, _ -> }
+
+        assertTrue(res.isFailure)
+        assertFalse(target.exists())
+        assertFalse(File(target.parentFile, "${target.name}.part").exists())
     }
 }

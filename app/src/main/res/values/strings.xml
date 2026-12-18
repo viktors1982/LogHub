@@ -118,6 +118,7 @@
     <string name="install_err_incompatible">APK incompatible with this device</string>
     <string name="install_err_invalid">Invalid or corrupted APK</string>
     <string name="install_err_storage">Insufficient storage space</string>
+    <string name="install_err_timeout">Installation timed out waiting for Android installer</string>
     <string name="install_err_generic">Installation failed</string>
 
     <!-- Details -->
