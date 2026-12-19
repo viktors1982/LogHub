@@ -86,7 +86,8 @@ class HubViewModelTest {
             SuiteAppId.LEDGERLOG,
             SuiteAppId.SONICLOG,
             SuiteAppId.ORBITLOG,
-            SuiteAppId.GRIDLOG
+            SuiteAppId.GRIDLOG,
+            SuiteAppId.LATVIALOG
         )
         val prefs = FakePreferencesStore(
             initialCachedReleases = mapOf(
@@ -161,9 +162,9 @@ class HubViewModelTest {
     }
 
     @Test
-    fun updateAllPendingSerializesAll10AppsSequentiallyAndDeliversAllConfirmations() = runBlocking {
+    fun updateAllPendingSerializesAll11AppsSequentiallyAndDeliversAllConfirmations() = runBlocking {
         val managedSpecs = SuiteCatalog.managedApps
-        assertEquals(10, managedSpecs.size)
+        assertEquals(11, managedSpecs.size)
 
         val installedMap = managedSpecs.associate { spec ->
             spec.id to sampleInstalled(spec, versionCode = 1L, versionName = "1.0.0")
@@ -203,7 +204,7 @@ class HubViewModelTest {
             installManager = installer
         )
         vm.loadInitialStateForTest()
-        assertEquals(10, vm.uiState.value.pendingUpdateCount)
+        assertEquals(11, vm.uiState.value.pendingUpdateCount)
 
         val receivedConfirmations = CopyOnWriteArrayList<SuiteAppId>()
         val effectCollector = launch(Dispatchers.Default) {

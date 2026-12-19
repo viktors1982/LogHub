@@ -380,20 +380,20 @@ class UpdateEvaluatorTest {
     }
 
     @Test
-    fun catalogIntegrityForAll11AppsAndWave2Metadata() {
-        assertEquals(11, SuiteAppId.entries.size)
-        assertEquals(11, SuiteCatalog.allApps.size)
-        assertEquals(10, SuiteCatalog.managedApps.size)
+    fun catalogIntegrityForAll12AppsAndLatviaLogMetadata() {
+        assertEquals(12, SuiteAppId.entries.size)
+        assertEquals(12, SuiteCatalog.allApps.size)
+        assertEquals(11, SuiteCatalog.managedApps.size)
         assertEquals(1, SuiteCatalog.allApps.count { it.isSelf })
         assertTrue(SuiteCatalog.managedApps.none { it.isSelf })
 
-        // Uniqueness checks across all 11 apps
-        assertEquals(11, SuiteCatalog.allApps.map { it.id }.toSet().size)
-        assertEquals(11, SuiteCatalog.allApps.map { it.id.key.lowercase() }.toSet().size)
-        assertEquals(11, SuiteCatalog.allApps.map { it.displayName }.toSet().size)
-        assertEquals(11, SuiteCatalog.allApps.map { it.releasePackageId }.toSet().size)
-        assertEquals(11, SuiteCatalog.allApps.map { it.debugPackageId }.toSet().size)
-        assertEquals(11, SuiteCatalog.allApps.map { it.githubRepo }.toSet().size)
+        // Uniqueness checks across all 12 apps
+        assertEquals(12, SuiteCatalog.allApps.map { it.id }.toSet().size)
+        assertEquals(12, SuiteCatalog.allApps.map { it.id.key.lowercase() }.toSet().size)
+        assertEquals(12, SuiteCatalog.allApps.map { it.displayName }.toSet().size)
+        assertEquals(12, SuiteCatalog.allApps.map { it.releasePackageId }.toSet().size)
+        assertEquals(12, SuiteCatalog.allApps.map { it.debugPackageId }.toSet().size)
+        assertEquals(12, SuiteCatalog.allApps.map { it.githubRepo }.toSet().size)
 
         SuiteAppId.entries.forEach { id ->
             val spec = SuiteCatalog.findById(id)
@@ -435,6 +435,12 @@ class UpdateEvaluatorTest {
         assertEquals(SuiteCategory.SYSTEM_ENERGY, SuiteCatalog.gridLog.category)
         assertFalse(SuiteCatalog.gridLog.isZeroInternet)
 
+        assertEquals("com.latvialog.heritage", SuiteCatalog.latviaLog.releasePackageId)
+        assertEquals("LatviaLog", SuiteCatalog.latviaLog.githubRepo)
+        assertEquals(0xFFDC4C5EL, SuiteCatalog.latviaLog.accentColorHex)
+        assertEquals(SuiteCategory.CULTURE_HERITAGE, SuiteCatalog.latviaLog.category)
+        assertTrue(SuiteCatalog.latviaLog.isZeroInternet)
+
         // Zero-internet flags across the full suite
         val zeroInternetIds = SuiteCatalog.allApps.filter { it.isZeroInternet }.map { it.id }.toSet()
         assertEquals(
@@ -443,7 +449,8 @@ class UpdateEvaluatorTest {
                 SuiteAppId.VITALLOG,
                 SuiteAppId.MACROLOG,
                 SuiteAppId.LEDGERLOG,
-                SuiteAppId.SONICLOG
+                SuiteAppId.SONICLOG,
+                SuiteAppId.LATVIALOG
             ),
             zeroInternetIds
         )

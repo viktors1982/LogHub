@@ -19,6 +19,7 @@
     <string name="desc_soniclog">Offline SPL Sound Meter, FFT Spectrum &amp; Acoustic Analyzer</string>
     <string name="desc_orbitlog">Satellite Pass Tracker, Sky Map &amp; Space Weather Observatory</string>
     <string name="desc_gridlog">Electricity Tariffs, Grid Carbon Intensity &amp; Energy Planner</string>
+    <string name="desc_latvialog">Offline Latvian Traditions, Historic Churches, Castles &amp; Heritage Passport</string>
     <string name="desc_loghub">Suite Updater &amp; Launcher</string>
 
     <!-- Suite categories & filters -->
@@ -28,6 +29,7 @@
     <string name="cat_health_nutrition">Health &amp; Nutrition</string>
     <string name="cat_finance_home">Finance &amp; Home</string>
     <string name="cat_acoustics_science">Acoustics &amp; Science</string>
+    <string name="cat_culture_heritage">Culture &amp; Heritage</string>
     <string name="cat_suite_hub">Suite Hub</string>
     <string name="badge_zero_internet">0 INTERNET</string>
 

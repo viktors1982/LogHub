@@ -38,6 +38,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Castle
 import androidx.compose.material.icons.filled.CellTower
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -1751,6 +1752,7 @@ private fun appIconFor(id: SuiteAppId): ImageVector = when (id) {
     SuiteAppId.SONICLOG -> Icons.Filled.GraphicEq
     SuiteAppId.ORBITLOG -> Icons.Filled.SatelliteAlt
     SuiteAppId.GRIDLOG -> Icons.Filled.ElectricMeter
+    SuiteAppId.LATVIALOG -> Icons.Filled.Castle
     SuiteAppId.LOGHUB -> Icons.Filled.Hub
 }
 
@@ -1766,6 +1768,7 @@ private fun appDescriptionFor(id: SuiteAppId): String = when (id) {
     SuiteAppId.SONICLOG -> stringResource(R.string.desc_soniclog)
     SuiteAppId.ORBITLOG -> stringResource(R.string.desc_orbitlog)
     SuiteAppId.GRIDLOG -> stringResource(R.string.desc_gridlog)
+    SuiteAppId.LATVIALOG -> stringResource(R.string.desc_latvialog)
     SuiteAppId.LOGHUB -> stringResource(R.string.desc_loghub)
 }
 
@@ -1777,6 +1780,7 @@ private fun categoryLabelFor(category: SuiteCategory): String = when (category) 
     SuiteCategory.HEALTH_NUTRITION -> stringResource(R.string.cat_health_nutrition)
     SuiteCategory.FINANCE_HOME -> stringResource(R.string.cat_finance_home)
     SuiteCategory.ACOUSTICS_SCIENCE -> stringResource(R.string.cat_acoustics_science)
+    SuiteCategory.CULTURE_HERITAGE -> stringResource(R.string.cat_culture_heritage)
     SuiteCategory.SUITE_HUB -> stringResource(R.string.cat_suite_hub)
 }
 

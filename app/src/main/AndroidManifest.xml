@@ -38,6 +38,8 @@
         <package android:name="com.orbitlog.cosmos.debug" />
         <package android:name="com.gridlog.energy" />
         <package android:name="com.gridlog.energy.debug" />
+        <package android:name="com.latvialog.heritage" />
+        <package android:name="com.latvialog.heritage.debug" />
         <package android:name="com.loghub.suite" />
         <package android:name="com.loghub.suite.debug" />
     </queries>

@@ -34,6 +34,7 @@ enum class SuiteCategory {
     HEALTH_NUTRITION,
     FINANCE_HOME,
     ACOUSTICS_SCIENCE,
+    CULTURE_HERITAGE,
     SUITE_HUB
 }
 
@@ -48,6 +49,7 @@ enum class SuiteAppId(val key: String) {
     SONICLOG("soniclog"),
     ORBITLOG("orbitlog"),
     GRIDLOG("gridlog"),
+    LATVIALOG("latvialog"),
     LOGHUB("loghub");
 
     companion object {

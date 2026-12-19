@@ -130,6 +130,18 @@ object SuiteCatalog {
         isZeroInternet = false
     )
 
+    val latviaLog = SuiteAppSpec(
+        id = SuiteAppId.LATVIALOG,
+        displayName = "LatviaLog",
+        releasePackageId = "com.latvialog.heritage",
+        debugPackageId = "com.latvialog.heritage.debug",
+        githubOwner = "viktors1982",
+        githubRepo = "LatviaLog",
+        accentColorHex = 0xFFDC4C5E,
+        category = SuiteCategory.CULTURE_HERITAGE,
+        isZeroInternet = true
+    )
+
     val logHub = SuiteAppSpec(
         id = SuiteAppId.LOGHUB,
         displayName = "LogHub",
@@ -153,7 +165,8 @@ object SuiteCatalog {
         ledgerLog,
         sonicLog,
         orbitLog,
-        gridLog
+        gridLog,
+        latviaLog
     )
 
     val allApps: List<SuiteAppSpec> = managedApps + logHub

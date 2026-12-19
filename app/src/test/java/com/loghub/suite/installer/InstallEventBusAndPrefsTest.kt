@@ -20,7 +20,7 @@ class InstallEventBusAndPrefsTest {
     fun installEventBusBuffersHighVolumeEventsWithoutDropping() = runTest {
         assertTrue(InstallEventBus.EVENT_BUFFER_CAPACITY >= 64)
 
-        val expectedCount = 22
+        val expectedCount = 24
         val received = mutableListOf<InstallSessionEvent>()
 
         val collectorJob = launch(start = CoroutineStart.UNDISPATCHED) {
@@ -29,7 +29,7 @@ class InstallEventBusAndPrefsTest {
             }
         }
 
-        // Emit 22 events synchronously (2 events per each of 11 apps) before yielding
+        // Emit 24 events synchronously (2 events per each of 12 apps) before yielding
         val appIds = SuiteAppId.entries
         for (i in 0 until expectedCount) {
             val appId = appIds[i % appIds.size]
@@ -75,22 +75,22 @@ class InstallEventBusAndPrefsTest {
     }
 
     @Test
-    fun cachedReleasesJsonRoundTripsAll11Apps() {
+    fun cachedReleasesJsonRoundTripsAll12Apps() {
         val allReleases = SuiteCatalog.allApps.associate { spec ->
             spec.id to RemoteReleaseInfo(
                 appId = spec.id,
-                tag = "v1.3.0",
-                versionName = "1.3.0",
-                versionCode = 4L,
+                tag = "v1.4.0",
+                versionName = "1.4.0",
+                versionCode = 5L,
                 buildType = "release",
                 applicationId = spec.releasePackageId,
-                apkName = "${spec.displayName}-v1.3.0-release.apk",
-                apkUrl = "https://github.com/viktors1982/${spec.githubRepo}/releases/download/v1.3.0/${spec.displayName}-v1.3.0-release.apk",
+                apkName = "${spec.displayName}-v1.4.0-release.apk",
+                apkUrl = "https://github.com/viktors1982/${spec.githubRepo}/releases/download/v1.4.0/${spec.displayName}-v1.4.0-release.apk",
                 apkSizeBytes = 6_500_000L,
                 sha256 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
                 commitSha = "abc1234",
-                publishedAtIso = "2026-12-18T20:00:00Z",
-                publishedAtEpochMs = 1_797_624_000_000L,
+                publishedAtIso = "2026-12-19T09:00:00Z",
+                publishedAtEpochMs = 1_797_670_800_000L,
                 releaseNotes = "Release notes for ${spec.displayName}",
                 source = ReleaseMetadataSource.UPDATE_JSON
             )
@@ -98,7 +98,7 @@ class InstallEventBusAndPrefsTest {
 
         val encoded = HubPreferencesRepository.encodeCachedReleasesJson(allReleases)
         val decoded = HubPreferencesRepository.decodeCachedReleasesJson(encoded)
-        assertEquals(11, decoded.size)
+        assertEquals(12, decoded.size)
         assertEquals(allReleases, decoded)
     }
 }

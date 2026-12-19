@@ -19,6 +19,7 @@
     <string name="desc_soniclog">Bezsaistes SPL skaņas mērītājs, FFT spektrs un akustikas analizators</string>
     <string name="desc_orbitlog">Satelītu pārlidojumu, debesu kartes un kosmosa laikapstākļu observatorija</string>
     <string name="desc_gridlog">Elektrības tarifu, tīkla oglekļa intensitātes un enerģijas plānotājs</string>
+    <string name="desc_latvialog">Bezsaistes Latvijas tradīcijas, baznīcas, pilis un mantojuma pase</string>
     <string name="desc_loghub">Lietotņu atjauninātājs un palaišanas centrs</string>
 
     <!-- Suite categories & filters -->
@@ -28,6 +29,7 @@
     <string name="cat_health_nutrition">Veselība un uzturs</string>
     <string name="cat_finance_home">Finanses un māja</string>
     <string name="cat_acoustics_science">Akustika un zinātne</string>
+    <string name="cat_culture_heritage">Kultūra un mantojums</string>
     <string name="cat_suite_hub">Centrs</string>
     <string name="badge_zero_internet">0 INTERNET</string>
 
