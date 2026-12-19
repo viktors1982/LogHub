@@ -457,6 +457,42 @@ class UpdateEvaluatorTest {
     }
 
     @Test
+    fun parseUpdateJsonParsesLatviaLogCiPayloadCleanly() {
+        val latviaUpdateJson = """
+            {
+              "appId": "latvialog",
+              "applicationId": "com.latvialog.heritage",
+              "releasePackageId": "com.latvialog.heritage",
+              "debugPackageId": "com.latvialog.heritage.debug",
+              "tag": "v1.0.0",
+              "versionName": "1.0.0",
+              "versionCode": 1,
+              "minSdk": 26,
+              "buildType": "release",
+              "apkName": "LatviaLog-v1.0.0-release.apk",
+              "apkUrl": "https://github.com/viktors1982/LatviaLog/releases/download/v1.0.0/LatviaLog-v1.0.0-release.apk",
+              "apkSizeBytes": 2621440,
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+              "commit": "0deac3b",
+              "publishedAt": "2026-12-19T09:00:00Z",
+              "releaseNotes": "Signed minified Release APK (100% Offline, 0 INTERNET) — LatviaLog v1.0.0 (build 1, commit 0deac3b)"
+            }
+        """.trimIndent()
+
+        val parsed = UpdateEvaluator.parseUpdateJson(SuiteCatalog.latviaLog, latviaUpdateJson)
+        assertEquals(SuiteAppId.LATVIALOG, parsed.appId)
+        assertEquals("com.latvialog.heritage", parsed.applicationId)
+        assertEquals("v1.0.0", parsed.tag)
+        assertEquals("1.0.0", parsed.versionName)
+        assertEquals(1L, parsed.versionCode)
+        assertEquals("release", parsed.buildType)
+        assertFalse(parsed.isDebugApk)
+        assertEquals("LatviaLog-v1.0.0-release.apk", parsed.apkName)
+        assertEquals("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", parsed.sha256)
+        assertEquals("0deac3b", parsed.commitSha)
+    }
+
+    @Test
     fun filterSuiteAppsPartitionsUpdatesInstalledAndAvailableAccurately() {
         val models = listOf(
             SuiteAppUiModel(
